@@ -29,12 +29,6 @@ Nhấn **Space** hoặc **nhấp chuột trái** để đóng hướng dẫn. Nh
 | ![Lon Energy lấp lánh ánh vàng](readme/energy.gif) | **Energy** | Lái máy bay, tăng tốc và vượt qua vật cản. Các vệt sáng chạy ngang màn hình khi bay. |
 | ![Đám mây Stress với những tia sét](readme/stress.gif) | **Stress** | Tốc độ tăng dần, tầm nhìn thu hẹp. Sư tử nhảy thấp hơn, lên chậm hơn và rơi nhanh hơn. |
 
-### Khi nhận Stress
-
-Khi sư tử chạm vào đám mây Stress, màn hình tối dần từ phía xa. Vùng sáng tròn đi theo sư tử khi nhảy và mở rộng khi tốc độ tăng. Bạn vẫn nhìn rõ số tim, điểm và biểu tượng vật phẩm.
-
-![Sư tử nhặt Stress rồi nhảy qua vật cản trong vùng sáng tròn](readme/stress-effect.gif)
-
 ## Hoạt ảnh
 
 ### Sư tử và thầy giáo
@@ -47,7 +41,16 @@ Khi sư tử chạm vào đám mây Stress, màn hình tối dần từ phía xa
 
 | Mặc giáp | Chạy | Nhảy | Tháo giáp |
 | :---: | :---: | :---: | :---: |
-| ![Sư tử mặc giáp khi nhặt khiên](readme/knight-equip.gif) | ![Sư tử chạy trong bộ giáp](readme/knight-run.gif) | ![Sư tử mặc giáp nhảy và tiếp đất](readme/knight-jump.gif) | ![Sư tử tháo giáp và tiếp tục chạy](readme/knight-remove.gif) |
+| ![Sư tử mặc giáp khi nhặt khiên](readme/knight-equip.gif) | ![Sư tử chạy trong bộ giáp](readme/knight-run.gif) | <img src="readme/knight-jump-large.gif" width="208" alt="Sư tử mặc giáp nhảy và tiếp đất"> | ![Sư tử tháo giáp và tiếp tục chạy](readme/knight-remove.gif) |
+
+<details>
+<summary><strong>Xem hiệu ứng khi nhận Stress</strong></summary>
+
+Khi sư tử chạm vào đám mây Stress, màn hình tối dần từ phía xa. Vùng sáng tròn đi theo sư tử khi nhảy và mở rộng khi tốc độ tăng. Bạn vẫn nhìn rõ số tim, điểm và biểu tượng vật phẩm.
+
+![Sư tử nhặt Stress rồi nhảy qua vật cản trong vùng sáng tròn](readme/stress-effect.gif)
+
+</details>
 
 <details>
 <summary><strong>Xem cảnh kết thúc</strong></summary>
