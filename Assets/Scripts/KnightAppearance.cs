@@ -26,6 +26,9 @@ public sealed class KnightAppearance : MonoBehaviour
     };
     float groundY, previousY;
     bool falling;
+    // Pixel height from crown to sole in each drawing, before scaling.
+    static readonly float[] heights = { 373, 427, 395, 1020, 380, 441, 339 };
+    const float JumpArtScale = 1.09f;
     static readonly float[] scales = { .47f, .46f, .47f, .197f, .47f, .46f, .455f };
     PlayerController player;
     Animator animator;
@@ -96,10 +99,11 @@ public sealed class KnightAppearance : MonoBehaviour
             if (pose >= 0)
             {
                 var cell = cells[pose];
-                // Uniform scale per drawing; keep the head the size of the running lion.
-                float scale = scales[pose];
+                // Enlarge only the knight artwork, keeping its feet on the original arc.
+                float scale = scales[pose] * JumpArtScale;
                 float size = pose == 3 ? apex.width : 512;
                 float crown = pose == 0 ? 180 : pose == 6 ? 202 : 153 - 106 * lift;
+                crown -= heights[pose] * (scale - scales[pose]);
                 material.SetTexture(Suit, pose == 3 ? apex : knightJump);
                 material.SetVector(Cell, new Vector4(cell.x,cell.y,size,size));
                 material.SetVector(Pose, new Vector4(120 - (cell.w-cell.x)*scale,

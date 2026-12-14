@@ -201,7 +201,8 @@ public sealed class RunLandscape : MonoBehaviour
         float ramp = Mathf.Min((float)elapsed - phaseSeconds + duration, (float)(cycle - elapsed));
         NightAmount = Mathf.SmoothStep(0, 1, Mathf.Clamp01(ramp / duration));
         // Only dirty the HUD when its contrast needs to change.
-        SetScoreContrast(NightAmount > .43f);
+        var game = GameManager.Instance;
+        SetScoreContrast(NightAmount > .43f || (game && game.isGameStarted && game.StressBlend > .45f));
         float flagFrame = (int)(elapsed * 4) % 2;
         // The join is fixed to a point on the road, never to screen time. Let the
         // incoming section finish passing even if a short-lived boost wears off.

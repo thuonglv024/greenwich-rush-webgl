@@ -37,7 +37,7 @@ public class PlayerController : MonoBehaviour
 
     [Header("Jump Assist")]
     public float coyoteTime = 0.12f;
-    public float jumpBufferTime = 0.12f;
+    public float jumpBufferTime = 0.16f;
 
     private float coyoteCounter;
     private float jumpBufferCounter;
@@ -55,6 +55,7 @@ public class PlayerController : MonoBehaviour
     [Range(0.5f, 0.65f)] public float stressApex = 0.61f;
     private bool stressJump;
     private float jumpDistance;
+    private float jumpApex, jumpHeightLoss;
     private float jumpTravel;
     private float lastHeight;
     private Vector3 startPosition;
@@ -205,14 +206,33 @@ public class PlayerController : MonoBehaviour
             Time.deltaTime / Mathf.Max(.1f, durationSeconds));
         UpdateJumpTimers();
 
-        HandleJump();
+        bool wasGrounded = character.isGrounded;
+        if (wasGrounded && direction.y < 0f) direction.y = -2f;
+        if (coyoteCounter > 0f) TryStartJump();
 
+        MoveVertical();
+
+        // isGrounded describes the most recent Move. Consume a queued tap on
+        // contact, before waiting another Update or switching back to Run.
+        if (!wasGrounded && character.isGrounded && direction.y <= 0f && TryStartJump())
+        {
+            MoveVertical();
+            // Chained jumps never enter Run, so rewind the non-looping clip.
+            if (animator && !hasEnergy && animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Jump"))
+                animator.Play("Base Layer.Jump", 0, 0f);
+        }
+
+        UpdateAnimator();
+    }
+
+    private void MoveVertical()
+    {
         if (stressJump)
         {
             jumpTravel += GameManager.Instance.FrameDistance;
             float t = Mathf.Clamp01(jumpTravel / jumpDistance);
-            float phase = (t - stressApex) / (t < stressApex ? stressApex : 1f - stressApex);
-            float height = jumpForce * jumpForce / (2f * gravity) * (1f - stressHeightLoss) * (1f - phase * phase);
+            float phase = (t - jumpApex) / (t < jumpApex ? jumpApex : 1f - jumpApex);
+            float height = jumpForce * jumpForce / (2f * gravity) * (1f - jumpHeightLoss) * (1f - phase * phase);
             float step = height - lastHeight;
             lastHeight = height;
             if (t >= 1f)
@@ -229,8 +249,6 @@ public class PlayerController : MonoBehaviour
             direction.y -= gravity * Time.deltaTime;
             character.Move(direction * Time.deltaTime);
         }
-
-        UpdateAnimator();
     }
 
     // =====================================================
@@ -283,38 +301,39 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void HandleJump()
+    private bool TryStartJump()
     {
-        // ===== LANDING =====
-        if (character.isGrounded && direction.y < 0f)
+        var game = GameManager.Instance;
+        if (jumpBufferCounter <= 0f || stressJump || !game.isGameStarted || game.isGameOver)
+            return false;
+
+        PlaySound(jumpSound, jumpVolume);
+
+        // The pickup state is sampled once, never halfway through a jump.
+        stressJump = hasStress;
+        if (stressJump)
         {
-            direction.y = -2f;
+            float duration = 2f * jumpForce / gravity;
+            float minimum = Mathf.Lerp(minJumpDistance, maxJumpDistance, 0.55f);
+            float speed = game.GetFinalGameSpeed();
+            // Keep the short Stress arc, but prevent a fixed distance from
+            // compressing the entire jump into a few frames at high speed.
+            // Ease the slow takeoff as the available reaction window shrinks.
+            float relief = Mathf.InverseLerp(22f, 55f, speed);
+            jumpApex = Mathf.Lerp(stressApex, .5f, relief);
+            jumpHeightLoss = Mathf.Lerp(stressHeightLoss, stressHeightLoss * .4f, relief);
+            float limit = Mathf.Max(maxJumpDistance, speed * duration * .82f);
+            jumpDistance = Mathf.Clamp(speed * duration, minimum, limit);
+            lastHeight = jumpTravel = 0f;
+        }
+        else
+        {
+            direction.y = jumpForce;
         }
 
-        // ===== BUFFERED JUMP =====
-        if (GameManager.Instance.isGameStarted && !stressJump && jumpBufferCounter > 0f &&
-            coyoteCounter > 0f)
-        {
-            PlaySound(jumpSound, jumpVolume);
-
-            // The pickup state is sampled once, never halfway through a jump.
-            stressJump = hasStress;
-            if (stressJump)
-            {
-                float duration = 2f * jumpForce / gravity;
-                float minimum = Mathf.Lerp(minJumpDistance, maxJumpDistance, 0.55f);
-                jumpDistance = Mathf.Clamp(GameManager.Instance.GetFinalGameSpeed() * duration,
-                    minimum, maxJumpDistance);
-                lastHeight = jumpTravel = 0f;
-            }
-            else
-            {
-                direction.y = jumpForce;
-            }
-
-            jumpBufferCounter = 0f;
-            coyoteCounter = 0f;
-        }
+        jumpBufferCounter = 0f;
+        coyoteCounter = 0f;
+        return true;
     }
 
     // =====================================================
@@ -381,30 +400,21 @@ public class PlayerController : MonoBehaviour
             obstacle.SetActive(false);
             return;
         }
-        // =========================================
-        // ENERGY MODE
-        // =========================================
+        // A real impact always gives feedback, even when no heart is lost.
+        PlaySound(hitSound, hitVolume);
 
-        if (hasEnergy)
+        if (CameraShake.Instance != null)
         {
-            obstacle.SetActive(false);
-            return;
+            CameraShake.Instance.Shake(0.12f, 0.08f);
         }
 
-        // =========================================
-        // SHIELD
-        // =========================================
-
-        if (hasShield)
+        if (hasEnergy || hasShield)
         {
             obstacle.SetActive(false);
-            BreakShield();
+            // The plane takes priority. On foot, a single hit consumes the shield.
+            if (!hasEnergy) BreakShield();
             return;
         }
-
-        // =========================================
-        // DAMAGE
-        // =========================================
 
         TakeDamage();
 
@@ -419,13 +429,6 @@ public class PlayerController : MonoBehaviour
     private void TakeDamage()
     {
         currentHealth--;
-
-        PlaySound(hitSound, hitVolume);
-
-        if (CameraShake.Instance != null)
-        {
-            CameraShake.Instance.Shake(0.12f, 0.08f);
-        }
 
         UpdateHeartUI();
 

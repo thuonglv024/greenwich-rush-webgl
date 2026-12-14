@@ -1895,6 +1895,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 608630617}
+  - component: {fileID: 608630618}
   m_Layer: 5
   m_Name: ItemIcons
   m_TagString: Untagged
@@ -1902,6 +1903,32 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &608630618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 608630616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 3
+  m_Spacing: 4
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!224 &608630617
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1921,8 +1948,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 335, y: -68}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: 455, y: -68}
+  m_SizeDelta: {x: 320, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &616918466
 GameObject:
@@ -2219,6 +2246,7 @@ GameObject:
   - component: {fileID: 746915650}
   - component: {fileID: 746915649}
   - component: {fileID: 746915648}
+  - component: {fileID: 746915652}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -2226,6 +2254,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &746915652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 746915647}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acf2ef616f064d24a11155c4399da864, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  vignette: {fileID: 4800000, guid: 9daaab65f3174e6fad9573c9b253ec97, type: 3}
+  playerArt: {fileID: 879904485}
+  radius: 570
+  followTime: 0.045
 --- !u!114 &746915648
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3240,7 +3284,7 @@ MonoBehaviour:
   gravity: 20
   jumpForce: 11
   coyoteTime: 0.12
-  jumpBufferTime: 0.12
+  jumpBufferTime: 0.16
   minJumpDistance: 8.4
   maxJumpDistance: 11.2
   stressHeightLoss: 0.15

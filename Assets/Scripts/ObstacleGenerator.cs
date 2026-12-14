@@ -82,7 +82,14 @@ public class ObstacleGenerator : MonoBehaviour
     private bool first;
     [Tooltip("Overhead obstacles leave the opening chase clear at ground level.")]
     [SerializeField] private GameObject[] openingObstacles;
-    private int openingIndex;
+    // Ground groups are independent jumps. Overhead obstacles occupy the
+    // intervening slots so the player never needs to jump twice in midair.
+    private float untilGround, groupInterval;
+    private float previousGap, trailingGap;
+    private int airCount, lastAirCount, repeatedCount;
+    private const float MinAirGap = 2.9f;
+    private bool lastItemHigh;
+    private int sameHeightCount;
     private float itemTimer;
     private bool armorGap;
     private readonly Dictionary<GameObject, List<GameObject>> pools = new Dictionary<GameObject, List<GameObject>>();
@@ -96,7 +103,7 @@ public class ObstacleGenerator : MonoBehaviour
             if (!entry.prefab || !entry.prefab.TryGetComponent(out BoxCollider box) ||
                 !entry.prefab.TryGetComponent(out SpriteRenderer sprite) || !sprite.sprite) continue;
             widest = Mathf.Max(widest, box.size.x * Mathf.Abs(box.transform.localScale.x));
-            Warm(entry.prefab, 2, null);
+            Warm(entry.prefab, IsOverhead(entry.prefab) ? 5 : 2, null);
         }
         foreach (var entry in items) Warm(entry.prefab, 1, itemParent);
     }
@@ -134,7 +141,7 @@ public class ObstacleGenerator : MonoBehaviour
         lastSpawnedObject = null;
         armorGap = false;
         first = true;
-        openingIndex = 0;
+        sameHeightCount = 0;
         nextSpawnDistance = 0f;
     }
 
@@ -168,89 +175,217 @@ public class ObstacleGenerator : MonoBehaviour
         float right = view.transform.position.x + view.orthographicSize * view.aspect;
         float previousX = spawnX;
         spawnX = Mathf.Max(transform.position.x, right + 2f);
-        if (armorGap)
+        float speed = game.GetFinalGameSpeed();
+        // Any two consecutive gaps must fit ahead of the runner, even if a
+        // collision removes the nearest obstacle before it leaves the screen.
+        float budget = Mathf.Max(7.6f, right - runner.transform.position.x - widest * .5f - 1f);
+        float gapLimit = budget * .5f;
+        if (first || armorGap)
         {
-            // Resume offscreen without repaying missed spawns. At extreme speeds
-            // allow at least .75 seconds before the next obstacle reaches the runner.
+            // Seed two pass-under obstacles. Keep the first required jump
+            // beyond the right edge, including after an armor change.
+            lastAirCount = -1;
+            airCount = repeatedCount = 0;
+            previousGap = gapLimit;
+            trailingGap = 0f;
+            float front = right - 1.9f;
+            groupInterval = untilGround = Mathf.Max(gapLimit, speed * .85f - (front - runner.transform.position.x));
+            SpawnOverhead(front - gapLimit, speed, untilGround + gapLimit);
+            SpawnOverhead(front, speed, untilGround);
+            nextSpawnDistance = untilGround / Mathf.CeilToInt(untilGround / gapLimit);
+            distanceCounter = spawnX - front;
             armorGap = first = false;
-            distanceCounter = 0f;
-            float lead = spawnX - runner.transform.position.x - widest;
-            nextSpawnDistance = Mathf.Max(0f, game.GetFinalGameSpeed() * .75f - lead);
-            return;
         }
-        if (!first) distanceCounter += spawnX - previousX;
-        if (first)
+        else
         {
-            first = false;
-            distanceCounter = spawnX - (right - 1.9f);
+            distanceCounter += spawnX - previousX + game.FrameDistance;
+            nextSpawnDistance = Mathf.Min(nextSpawnDistance, Mathf.Max(MinAirGap, budget - previousGap));
         }
-        distanceCounter += game.FrameDistance;
         while (distanceCounter >= nextSpawnDistance)
         {
             distanceCounter -= nextSpawnDistance;
-            SpawnNext();
+            untilGround -= nextSpawnDistance;
+            previousGap = nextSpawnDistance;
+            float x = spawnX - distanceCounter;
+            if (untilGround <= .001f)
+                SpawnGroup(x, speed, game.StressBlend, budget);
+            else
+            {
+                airCount++;
+                SpawnOverhead(x, speed, untilGround, groupInterval - untilGround);
+            }
+
+            nextSpawnDistance = PlanGap(budget);
         }
     }
 
-    private void SpawnNext()
+    float PlanGap(float budget)
     {
-        GameObject prefab = null;
-        if (openingObstacles != null && openingIndex < openingObstacles.Length)
-            prefab = openingObstacles[openingIndex++];
-        if (!prefab || !pools.ContainsKey(prefab)) prefab = SelectObstacle();
-        Vector3 origin = transform.position;
-        origin.x = spawnX - distanceCounter;
-        if (prefab)
+        // A short gap before a ground obstacle can pay for an uninterrupted
+        // stretch to the next one. The following gap then has to be short too.
+        float available = Mathf.Max(MinAirGap, budget - previousGap);
+        if (untilGround <= available && trailingGap == 0f) return untilGround;
+        if (untilGround <= trailingGap + .001f)
         {
-            Spawn(prefab, origin + prefab.transform.position, null);
-            lastSpawnedObject = prefab;
+            trailingGap = 0f;
+            return untilGround;
         }
-        GenerateNextSpawnDistance();
 
-        // Reserve a slot in the upcoming gap. Future obstacles cannot overlap the pickup.
+        float remaining = untilGround - trailingGap;
+        float limit = Mathf.Min(available, budget * .5f);
+        if (remaining <= limit) return remaining;
+        int slots = Mathf.CeilToInt(remaining / limit);
+        float min = Mathf.Max(MinAirGap, remaining - (slots - 1) * limit);
+        float max = Mathf.Min(limit, remaining - MinAirGap);
+        return Random.Range(Mathf.Min(min, max), max);
+    }
+
+    bool IsOverhead(GameObject prefab)
+    {
+        return openingObstacles != null && System.Array.IndexOf(openingObstacles, prefab) >= 0;
+    }
+
+    void SpawnOverhead(float x, float speed, float toNext, float fromPrevious = float.PositiveInfinity)
+    {
+        if (openingObstacles == null || openingObstacles.Length == 0) return;
+        var prefab = openingObstacles[Random.Range(0, openingObstacles.Length)];
+        if (!prefab || !pools.ContainsKey(prefab)) return;
+        Vector3 position = prefab.transform.position;
+        position.x = x;
+        // A long jump crosses more than one slot. Leave room for the head
+        // during ascent and descent instead of trapping it under a deadline.
+        float halfFlight = speed * runner.jumpForce / runner.gravity;
+        float peak = runner.jumpForce * runner.jumpForce / (2f * runner.gravity);
+        // At extreme speeds the obstacle enters view less than half a jump
+        // before contact. Allow the apex to fall beyond that ground obstacle.
+        float visibleLead = view.transform.position.x + view.orthographicSize * view.aspect
+            - runner.transform.position.x - widest;
+        float lateApex = Mathf.Max(0f, halfFlight - visibleLead);
+        float fromGround = Mathf.Min(toNext, fromPrevious - lateApex);
+        float phase = Mathf.Clamp01((fromGround - 3.4f) / Mathf.Max(.1f, halfFlight));
+        position.y += peak * (1f - phase * phase);
+        // Pickups survive armor transitions. Check their actual positions,
+        // including room for a full bob cycle, when rebuilding the lane.
+        foreach (var item in items)
+        {
+            if (!item.prefab || !pools.TryGetValue(item.prefab, out var pool)) continue;
+            foreach (var pickup in pool)
+            {
+                if (!pickup.activeSelf) continue;
+                Vector3 pos = pickup.transform.position;
+                if (Mathf.Abs(x - pos.x) < 2.4f)
+                    position.y = Mathf.Max(position.y, pos.y + 2.5f);
+            }
+        }
+        position.y += Random.Range(0f, .45f);
+        Spawn(prefab, position, null);
+    }
+
+    void SpawnGroup(float x, float speed, float stress, float budget)
+    {
+        float flight = 2f * runner.jumpForce / runner.gravity;
+        float difficulty = Mathf.InverseLerp(minDifficultySpeed, maxDifficultySpeed, speed);
+        float desired = Mathf.Lerp(easySpawnDistance, hardSpawnDistance, difficulty)
+            * Mathf.Lerp(1f, stressDistanceMultiplier, stress);
+        float travel = Mathf.Max(runner.maxJumpDistance, speed * flight);
+        float safe = Mathf.Max(absoluteMinDistance, travel + landingMargin);
+        float interval = Mathf.Max(safe, desired + Random.Range(-1.4f, 1.4f));
+
+        // At high speed two close obstacles fit under one arc. Space the next
+        // jump from the trailing obstacle, not from the front of this pair.
+        SpawnGround(x);
+        if (speed >= 21f && Random.value < .65f)
+        {
+            float pairGap = widest + 1.1f;
+            SpawnGround(x + pairGap);
+            distanceCounter -= pairGap;
+            x += pairGap;
+            previousGap = pairGap;
+        }
+        repeatedCount = airCount == lastAirCount ? repeatedCount + 1 : 1;
+        lastAirCount = airCount;
+        airCount = 0;
+        float available = budget - Mathf.Max(previousGap, MinAirGap);
+        trailingGap = 0f;
+        if (safe <= available && (repeatedCount >= 2 || Random.value < .85f))
+        {
+            interval = Mathf.Min(interval, available);
+        }
+        else
+        {
+            // Sometimes place the final aerial obstacle near the next jump,
+            // leaving room for two independent ground obstacles in a row.
+            float tailMax = Mathf.Min(budget - safe, budget * .5f);
+            if (tailMax >= MinAirGap && Random.value < .55f)
+                trailingGap = Random.Range(MinAirGap, tailMax);
+        }
+        // Break repeated rhythms even when the flight time rules out two
+        // independent ground jumps in the visible stretch of road.
+        float limit = budget * .5f;
+        int usualCount = Mathf.CeilToInt(interval / limit) - 1;
+        if (repeatedCount >= 2 && lastAirCount == usualCount && interval > available &&
+            trailingGap == 0f && previousGap <= limit)
+        {
+            // Reserve a final slot while leaving the preceding slots intact.
+            float extra = MinAirGap + Random.Range(0f, 1f);
+            interval = Mathf.Max(interval, usualCount * limit + extra + .1f);
+            trailingGap = extra;
+        }
+        groupInterval = untilGround = interval;
+        TrySpawnItem(x, interval, speed * flight);
+    }
+
+    void SpawnGround(float x)
+    {
+        var prefab = SelectObstacle();
+        if (!prefab) return;
+        Spawn(prefab, prefab.transform.position + Vector3.right * x, null);
+        lastSpawnedObject = prefab;
+    }
+
+    private void TrySpawnItem(float x, float interval, float flightDistance)
+    {
         if (itemSpawnInterval <= 0f || itemTimer < itemSpawnInterval) return;
-        float clearance = 2f + itemCheckRadius;
-        float low = Mathf.Max(minDistanceAfterObstacle, clearance);
-        float high = Mathf.Min(maxDistanceAfterObstacle, nextSpawnDistance - clearance);
-        if (high < low) return;
         var item = SelectItem();
         if (!item) return;
-        itemTimer %= itemSpawnInterval;
-        Spawn(item, new Vector3(origin.x + Random.Range(low, high),
-            Random.Range(minItemHeight, maxItemHeight), 0f), itemParent);
-    }
 
-    private void GenerateNextSpawnDistance()
-    {
-        var game = GameManager.Instance;
-        float difficulty = Mathf.InverseLerp(minDifficultySpeed, maxDifficultySpeed, game.GetFinalGameSpeed());
-        float desired = Mathf.Lerp(easySpawnDistance, hardSpawnDistance, difficulty)
-            * Mathf.Lerp(1f, stressDistanceMultiplier, game.StressBlend);
-        // A normal jump lasts the same time even when the road accelerates.
-        float flightTime = 2f * runner.jumpForce / runner.gravity;
-        float travel = Mathf.Max(runner.maxJumpDistance, game.GetFinalGameSpeed() * flightTime);
-        float floor = Mathf.Max(absoluteMinDistance, travel + landingMargin);
-        // Keep another obstacle visible before the previous one reaches the player.
-        float visible = view.transform.position.x + view.orthographicSize * view.aspect
-            - runner.transform.position.x - widest - 0.6f;
-        float ceiling = Mathf.Max(floor, visible);
-        float low = Mathf.Clamp(desired - 1.4f, floor, ceiling);
-        float high = Mathf.Clamp(Mathf.Max(desired + 1.4f,
-            floor + Mathf.Lerp(1.8f, 0.5f, game.StressBlend)), low, ceiling);
-        nextSpawnDistance = Random.Range(low, high);
+        // Allow repeats, but avoid a whole run of pickups at the same height.
+        bool high = sameHeightCount >= 2 ? !lastItemHigh : Random.value < .5f;
+        // At speed the descent moves beyond the original 5-8 unit window.
+        // Keep low items near landing and high ones on the descending arc.
+        float clearance = 2f + itemCheckRadius;
+        float lead = flightDistance * (high ? .32f : .5f);
+        float lowX = Mathf.Max(Mathf.Max(minDistanceAfterObstacle, clearance), lead);
+        float highX = Mathf.Min(lowX + maxDistanceAfterObstacle - minDistanceAfterObstacle,
+            interval - clearance);
+        if (high)
+        {
+            // On short jumps the runner has already landed at the usual item gap.
+            highX = Mathf.Min(highX, Mathf.Max(clearance + .5f, flightDistance * .42f));
+            lowX = Mathf.Min(lowX, Mathf.Max(clearance, highX - 1.5f));
+        }
+        if (highX < lowX) return;
+
+        sameHeightCount = high == lastItemHigh ? sameHeightCount + 1 : 1;
+        lastItemHigh = high;
+        itemTimer %= itemSpawnInterval;
+        float itemOffset = Random.Range(lowX, highX);
+        float band = high ? Random.Range(.73f, 1f) : Random.Range(0f, .32f);
+        float itemY = Mathf.Lerp(minItemHeight, maxItemHeight, band);
+        Spawn(item, new Vector3(x + itemOffset, itemY, 0f), itemParent);
     }
 
     private GameObject SelectObstacle()
     {
         float total = 0f;
         foreach (var obj in objects)
-            if (obj.prefab && obj.prefab != lastSpawnedObject && pools.ContainsKey(obj.prefab))
+            if (obj.prefab && !IsOverhead(obj.prefab) && obj.prefab != lastSpawnedObject && pools.ContainsKey(obj.prefab))
                 total += obj.spawnChance;
 
         float roll = Random.value * total;
         foreach (var obj in objects)
         {
-            if (!obj.prefab || obj.prefab == lastSpawnedObject || !pools.ContainsKey(obj.prefab)
+            if (!obj.prefab || IsOverhead(obj.prefab) || obj.prefab == lastSpawnedObject || !pools.ContainsKey(obj.prefab)
                 || obj.spawnChance <= 0f) continue;
             roll -= obj.spawnChance;
             if (roll <= 0f) return obj.prefab;
