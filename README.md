@@ -1,34 +1,50 @@
 # Greenwich Rush
 
-[**Chơi trên trình duyệt**](https://thuonglv024.github.io/greenwich-rush-webgl/) · [Cách chơi](#cách-chơi) · [Hoạt ảnh](#hoạt-ảnh) · [Mở dự án](#mở-dự-án)
+[**Chơi trên trình duyệt**](https://thuonglv024.github.io/greenwich-rush-webgl/) · [Cập nhật mới](#cập-nhật-mới) · [Cách chơi](#cách-chơi) · [Vật phẩm](#vật-phẩm) · [Hoạt ảnh](#hoạt-ảnh) · [Mở dự án](#mở-dự-án)
 
 Sư tử bị thầy giáo đuổi qua sân trường. Sau năm giây, cậu tăng tốc và bỏ thầy lại phía sau. Đường chạy cứ nhanh dần. Liệu cậu có vượt qua được những chồng bài tập và deadline phía trước?
 
 ![Thầy giáo ôm sách đuổi theo sư tử](readme/chase.gif)
 
+## Cập nhật mới
+
+- **Nhịp chướng ngại vật đa dạng hơn.** Hai vật cản dưới đất có thể xuất hiện liên tiếp. Giữa hai lần nhảy, số lượng và vị trí vật cản trên cao cũng thay đổi. Game duy trì ít nhất hai vật cản trong khung hình khi chạy, trừ lúc mặc và tháo giáp.
+- **Vật phẩm xuất hiện ở cả hai độ cao.** Có món nằm trên đường đáp xuống, có món lơ lửng trên quỹ đạo nhảy. Vật phẩm xuất hiện tối đa hai lần liên tiếp trong cùng một vùng cao hoặc thấp.
+- **Nhảy liên tiếp dễ hơn.** Game ghi nhớ lệnh nhảy trong 0,16 giây. Bạn có thể nhấn ngay trước khi chạm đất để sư tử bật lên khi tiếp đất.
+- **Giáp và máy bay có phản hồi va chạm.** Màn hình rung nhẹ và phát tiếng va chạm ngay cả khi sư tử không mất tim. Hình sư tử mặc giáp khi nhảy cũng được phóng lớn để cân đối với dáng chạy.
+- **Stress thay đổi theo tốc độ.** Vùng sáng tròn bám theo sư tử khi nhảy. Càng chạy nhanh, vùng sáng càng rộng và cú nhảy càng bớt nặng. Tim, điểm và biểu tượng vật phẩm vẫn sáng rõ.
+
 ## Cách chơi
 
-Nhấn **Space** hoặc **nhấp chuột trái** để đóng hướng dẫn. Nhấn lần nữa để bắt đầu. Sư tử tự chạy, bạn chỉ cần chọn lúc nhảy. Hãy nhảy qua vật cản dưới đất và chạy bên dưới những vật cản trên cao.
-
-| Vật phẩm | Tác dụng |
-| --- | --- |
-| Trái tim | Hồi một tim, tối đa ba tim. |
-| Khiên | Sư tử mặc giáp và được bảo vệ khỏi một lần va chạm. |
-| Energy | Sư tử lái máy bay, tăng tốc và vượt qua vật cản. |
-| Stress | Tốc độ chạy tăng dần. Sư tử nhảy thấp hơn, lên chậm hơn và rơi nhanh hơn. |
+Nhấn **Space** hoặc **nhấp chuột trái** để đóng hướng dẫn. Nhấn lần nữa để bắt đầu. Sư tử tự chạy, bạn dùng cùng phím hoặc nút chuột để nhảy qua vật cản dưới đất. Khi gặp vật cản trên cao, hãy chạy bên dưới.
 
 Điểm tăng theo quãng đường. Khi hết tim, hãy chờ hết hoạt cảnh để quay lại màn hình hướng dẫn và thử phá kỷ lục.
 
+## Vật phẩm
+
+| Hoạt ảnh | Vật phẩm | Tác dụng |
+| :---: | --- | --- |
+| ![Trái tim đập và tỏa những tim nhỏ](readme/heart.gif) | **Trái tim** | Hồi một tim, tối đa ba tim. |
+| ![Khiên phát sáng màu xanh](readme/shield.gif) | **Khiên** | Mặc giáp hiệp sĩ và đỡ **một lần va chạm**. Giáp tự tháo khi hết thời gian. |
+| ![Lon Energy lấp lánh ánh vàng](readme/energy.gif) | **Energy** | Lái máy bay, tăng tốc và vượt qua vật cản. Các vệt sáng chạy ngang màn hình khi bay. |
+| ![Đám mây Stress với những tia sét](readme/stress.gif) | **Stress** | Tốc độ tăng dần, tầm nhìn thu hẹp. Sư tử nhảy thấp hơn, lên chậm hơn và rơi nhanh hơn. |
+
 ## Hoạt ảnh
+
+### Sư tử và thầy giáo
 
 | Đứng chờ | Chạy | Nhảy | Lái máy bay | Thầy giáo |
 | :---: | :---: | :---: | :---: | :---: |
 | ![Sư tử đứng chờ](readme/idle.gif) | ![Sư tử chạy](readme/run.gif) | ![Sư tử nhảy](readme/lion-jump-full.gif) | ![Sư tử lái máy bay](readme/energyrun.gif) | ![Thầy giáo chạy](readme/teacher.gif) |
 
-<details>
-<summary><strong>Xem Knight Lion mặc giáp, nhảy và tháo giáp</strong></summary>
+### Knight Lion
 
-Khi nhặt khiên, sư tử chuyển sang bộ giáp hiệp sĩ. Giáp tự tháo khi khiên hết thời gian hoặc vỡ do va chạm. Đường chạy tạm thời không có vật cản trong lúc mặc và tháo giáp.
+| Mặc giáp | Chạy | Nhảy | Tháo giáp |
+| :---: | :---: | :---: | :---: |
+| ![Sư tử mặc giáp khi nhặt khiên](readme/knight-equip.gif) | ![Sư tử chạy trong bộ giáp](readme/knight-run.gif) | ![Sư tử mặc giáp nhảy và tiếp đất](readme/knight-jump.gif) | ![Sư tử tháo giáp và tiếp tục chạy](readme/knight-remove.gif) |
+
+<details>
+<summary><strong>Xem trọn hoạt cảnh Knight Lion</strong></summary>
 
 ![Knight Lion mặc giáp, nhảy và trở lại trang phục thường](readme/knight-lion.gif)
 
