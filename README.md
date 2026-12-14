@@ -23,7 +23,7 @@ Nhấn **Space** hoặc **nhấp chuột trái** để đóng hướng dẫn. Nh
 
 | Đứng chờ | Chạy | Nhảy | Lái máy bay | Thầy giáo |
 | :---: | :---: | :---: | :---: | :---: |
-| ![Sư tử đứng chờ](readme/idle.gif) | ![Sư tử chạy](readme/run.gif) | ![Sư tử nhảy](readme/jump.gif) | ![Sư tử lái máy bay](readme/energyrun.gif) | ![Thầy giáo chạy](readme/teacher.gif) |
+| ![Sư tử đứng chờ](readme/idle.gif) | ![Sư tử chạy](readme/run.gif) | ![Sư tử nhảy](readme/lion-jump-full.gif) | ![Sư tử lái máy bay](readme/energyrun.gif) | ![Thầy giáo chạy](readme/teacher.gif) |
 
 <details>
 <summary><strong>Xem cảnh kết thúc</strong></summary>
