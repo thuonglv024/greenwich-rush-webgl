@@ -31,8 +31,8 @@ Material:
     m_Floats:
     - _Glossiness: 0.5
     - _Metallic: 0
-    - _OutlineSize: 3.19
+    - _OutlineSize: 4.4
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _OutlineColor: {r: 1, g: 1, b: 1, a: 1}
+    - _OutlineColor: {r: 1, g: 0.64, b: 0.27, a: 1}
   m_BuildTextureStacks: []

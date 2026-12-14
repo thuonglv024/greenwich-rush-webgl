@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+[DefaultExecutionOrder(-100)]
 public class GameManager : MonoBehaviour
 {
     // Singleton instance
@@ -36,6 +37,8 @@ public class GameManager : MonoBehaviour
 
     // References
     private PlayerController player;
+    private Vector3 normalVisualScale;
+    private Vector3 normalVisualPosition;
     private ObstacleGenerator spawner;
 
     [Header("Game Speed")]
@@ -46,11 +49,26 @@ public class GameManager : MonoBehaviour
     public float gameSpeed { get; private set; }
 
     // ===== ENERGY SYSTEM =====
+    [Range(1f, 2f)] public float stressBoost = 1.25f;
+    [Min(0.1f)] public float stressRampSeconds = 1.4f;
+    public float StressBlend { get; private set; }
+    private EnergyTrails trails;
+    private RunStory story;
+    private bool ending;
+    public float FrameDistance { get; private set; }
+    private int displayedScore = -1;
+    private readonly char[] digits = new char[10];
+
+    [Header("Drifting mist")]
+    [Range(0f, 0.5f)] public float mistOpacity = 0f;
+    [Range(0f, 5f)] public float mistSpeed = 1.35f;
+    private readonly Transform[] wisps = new Transform[6];
+    [SerializeField] private Sprite[] mistSprites;
+
     private float currentMultiplier = 1f;
     private float targetMultiplier = 1f;
 
-    [HideInInspector]
-    public float spawnRateMultiplier = 1f;
+
 
     // Game state
     [Header("Game State")]
@@ -84,8 +102,45 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private void CreateMist()
+    {
+        if (mistOpacity <= 0f || mistSprites == null || mistSprites.Length == 0) return;
+        for (int i = 0; i < wisps.Length; i++)
+        {
+            var wisp = new GameObject("Mist").AddComponent<SpriteRenderer>();
+            wisps[i] = wisp.transform;
+            wisp.transform.SetParent(transform, false);
+            wisp.transform.position = new Vector3(-24f + i * 9f, 1.0f + (i * 7 % 5) * 0.49f, 0);
+            wisp.transform.localScale = new Vector3(1f + (i % 2) * 0.16f, 1f + (i % 2) * 0.16f, 1);
+            wisp.flipX = i % 2 == 1;
+            wisp.sprite = mistSprites[i % mistSprites.Length];
+            wisp.color = new Color(1, 1, 1, mistOpacity);
+            wisp.sortingLayerName = "Obstacle";
+            wisp.sortingOrder = -10;
+        }
+    }
+
+    private void DriftMist(float dt)
+    {
+        if (!wisps[0]) return;
+        for (int i = 0; i < wisps.Length; i++)
+        {
+            Vector3 p = wisps[i].position;
+            p.x -= mistSpeed * dt * (0.8f + (i % 3) * 0.2f);
+            if (p.x < -27f) p.x += 54f;
+            wisps[i].position = p;
+        }
+    }
+
     private void Start()
     {
+        normalVisualScale = animator.transform.localScale;
+        normalVisualPosition = animator.transform.localPosition;
+        story = GetComponent<RunStory>();
+        gameOverText.gameObject.SetActive(false);
+        retryButton.gameObject.SetActive(false);
+        CreateMist();
+        UpdateHiscore();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
@@ -95,7 +150,7 @@ public class GameManager : MonoBehaviour
 
         animator.SetBool("isGameStarted", false);
 
-        gameSpeedIncrease = 0;
+        trails = gameObject.AddComponent<EnergyTrails>();
 
         spawner.gameObject.SetActive(false);
 
@@ -128,26 +183,17 @@ public class GameManager : MonoBehaviour
 
     public void NewGame()
     {
+        if (ending) return;
         // Reset speed system
-        gameSpeedIncrease = 0.1f;
+        FrameDistance = 0f;
+        trails.Clear();
 
         currentMultiplier = 1f;
         targetMultiplier = 1f;
 
-        // Reset player
-        player.gameObject.SetActive(false);
-
-        // Destroy all obstacles
-        ObstacleController[] obstacles =
-            FindObjectsOfType<ObstacleController>();
-
-        foreach (var obstacle in obstacles)
-        {
-            Destroy(obstacle.gameObject);
-        }
-
         // Reset score
         score = 0f;
+        displayedScore = -1;
 
         // Reset speed
         gameSpeed = initialGameSpeed;
@@ -155,8 +201,9 @@ public class GameManager : MonoBehaviour
         // Enable manager
         enabled = true;
 
-        // Enable gameplay
-        player.gameObject.SetActive(true);
+        ResetPlayerVisuals(true);
+        story.Begin(animator.GetComponent<SpriteRenderer>());
+        spawner.gameObject.SetActive(false);
         spawner.gameObject.SetActive(true);
 
         // Hide UI
@@ -182,26 +229,37 @@ public class GameManager : MonoBehaviour
     // RETURN TO TUTORIAL
     // =====================================================
 
+    private void ResetPlayerVisuals(bool running)
+    {
+        StressBlend = 0f;
+        player.gameObject.SetActive(false);
+        // Restore the scene pose before Animator captures its defaults on reactivation.
+        animator.transform.localScale = normalVisualScale;
+        animator.transform.localPosition = normalVisualPosition;
+        player.gameObject.SetActive(true);
+        animator.Rebind();
+        animator.SetBool("hasEnergy", false);
+        animator.SetBool("isGrounded", true);
+        animator.SetBool("isGameOver", false);
+        animator.SetBool("isGameStarted", running);
+        animator.Play(running ? "Base Layer.Run" : "Base Layer.Idle", 0, 0f);
+        // Apply the first normal frame before RunStory reads the player's size.
+        animator.Update(0f);
+    }
+
     private void ReturnToTutorial()
     {
+        ResetPlayerVisuals(false);
+        score = 0f;
+        scoreText.text = "00000";
         isGameStarted = false;
         isGameOver = false;
 
         tutorialClosed = false;
 
+        FrameDistance = 0f;
         gameSpeed = 0f;
-
-        // =====================================
-        // DESTROY ALL OBSTACLES
-        // =====================================
-
-        ObstacleController[] obstacles =
-            FindObjectsOfType<ObstacleController>();
-
-        foreach (var obstacle in obstacles)
-        {
-            Destroy(obstacle.gameObject);
-        }
+        trails.Clear();
 
         // =====================================
         // UI
@@ -241,8 +299,6 @@ public class GameManager : MonoBehaviour
             spawner.gameObject.SetActive(false);
         }
 
-        animator.SetBool("isGameStarted", false);
-        animator.SetBool("isGameOver", false);
     }
 
     // =====================================================
@@ -251,11 +307,6 @@ public class GameManager : MonoBehaviour
 
     public void GameStart()
     {
-        gameOverText.gameObject.SetActive(false);
-        retryButton.gameObject.SetActive(false);
-
-        UpdateHiscore();
-
         // =========================================
         // CLOSE TUTORIAL FIRST
         // =========================================
@@ -304,8 +355,6 @@ public class GameManager : MonoBehaviour
             {
                 gameStartText.gameObject.SetActive(false);
             }
-
-            animator.SetBool("isGameStarted", true);
         }
     }
 
@@ -319,102 +368,46 @@ public class GameManager : MonoBehaviour
         // GAME OVER INPUT
         // =====================================
 
-        if (isGameOver)
-        {
-            if (Input.GetKeyDown(KeyCode.R) ||
-                Input.GetKeyDown(KeyCode.Space) ||
-                Input.GetMouseButtonDown(0))
-            {
-                ReturnToTutorial();
-            }
+        if (ending || isGameOver) return;
 
-            return;
-        }
-
-        // =====================================
-        // NORMAL GAME LOOP
-        // =====================================
-
-        if (!isGameOver)
+        if (!isGameStarted)
         {
             GameStart();
-
-            // ===== ONLY RUN AFTER START =====
-
-            if (!isGameStarted)
-            {
-                return;
-            }
-
-            // ===== SMOOTH ENERGY SPEED =====
-
-            currentMultiplier = Mathf.Lerp(
-                currentMultiplier,
-                targetMultiplier,
-                2f * Time.deltaTime
-            );
-
-            // ===== GAME SPEED =====
-
-            gameSpeed +=
-                gameSpeedIncrease *
-                currentMultiplier *
-                Time.deltaTime;
-
-            // ===== SCORE =====
-
-            score +=
-                gameSpeed *
-                currentMultiplier *
-                Time.deltaTime;
-
-            scoreText.text =
-                Mathf.FloorToInt(score).ToString("D5");
+            if (!isGameStarted) return;
         }
-    }
 
-    // =====================================================
-    // ENERGY MODE
-    // =====================================================
+        float dt = Time.deltaTime;
+        story.Advance(dt);
+        DriftMist(dt);
+        currentMultiplier = Mathf.MoveTowards(currentMultiplier, targetMultiplier,
+            dt * (targetMultiplier > currentMultiplier ? 3f : 0.6f));
+        StressBlend = Mathf.MoveTowards(StressBlend, player.hasStress ? 1f : 0f, dt / stressRampSeconds);
+        gameSpeed += gameSpeedIncrease * currentMultiplier * dt;
+        trails.Tick(player.hasEnergy, dt);
+        FrameDistance = GetFinalGameSpeed() * dt;
+        score += FrameDistance;
+
+        int points = Mathf.FloorToInt(score);
+        if (points == displayedScore) return;
+        displayedScore = points;
+        int start = digits.Length;
+        do
+        {
+            digits[--start] = (char)('0' + points % 10);
+            points /= 10;
+        } while (points > 0 || digits.Length - start < 5);
+        scoreText.SetCharArray(digits, start, digits.Length - start);
+    }
 
     public void SetEnergyMode(bool active)
     {
-        if (active)
-        {
-            currentMultiplier = 2f;
-            targetMultiplier = 2f;
-        }
-        else
-        {
-            currentMultiplier = 1f;
-            targetMultiplier = 1f;
-        }
+        targetMultiplier = active ? 2f : 1f;
     }
 
     public void StartEnergyEnding()
     {
         targetMultiplier = 1f;
     }
-
-    // =====================================================
-    // STRESS MODE
-    // =====================================================
-
-    public void SetStressMode(bool active)
-    {
-        if (active)
-        {
-            spawnRateMultiplier = 2f;
-        }
-        else
-        {
-            spawnRateMultiplier = 1f;
-        }
-    }
-
-    // =====================================================
-    // HISCORE
-    // =====================================================
 
     private void UpdateHiscore()
     {
@@ -447,7 +440,11 @@ public class GameManager : MonoBehaviour
 
     public void GameOver()
     {
+        if (ending || !isGameStarted) return;
+        ending = true;
+        FrameDistance = 0f;
         gameSpeed = 0f;
+        trails.Clear();
 
         if (CameraShake.Instance != null)
         {
@@ -470,20 +467,21 @@ public class GameManager : MonoBehaviour
 
         spawner.gameObject.SetActive(false);
 
-        gameOverText.gameObject.SetActive(true);
-        retryButton.gameObject.SetActive(true);
-
         isGameOver = true;
-
         UpdateHiscore();
+        player.StopAllCoroutines();
+        StartCoroutine(FinishRun());
     }
 
-    // =====================================================
-    // FINAL SPEED
-    // =====================================================
+    private System.Collections.IEnumerator FinishRun()
+    {
+        yield return story.Ending(animator, ReturnToTutorial);
+        ending = false;
+    }
 
     public float GetFinalGameSpeed()
     {
-        return gameSpeed * currentMultiplier;
+        if (!isGameStarted || isGameOver) return 0f;
+        return (gameSpeed + story.ExtraSpeed) * currentMultiplier * Mathf.Lerp(1f, stressBoost, Mathf.SmoothStep(0f, 1f, StressBlend));
     }
 }

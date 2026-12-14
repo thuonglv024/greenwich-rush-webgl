@@ -52,100 +52,31 @@ public class InfiniteLayer : MonoBehaviour
 
     private void Update()
     {
-        // =========================================
-        // WAIT GAME MANAGER
-        // =========================================
+        var game = GameManager.Instance;
+        if (!game || game.FrameDistance <= 0f || segments.Length == 0) return;
 
-        if (GameManager.Instance == null)
+        // Preserve the depth ratios configured at starting speed, even during boosts.
+        float ratio = matchGameSpeed ? 1f : moveSpeed / Mathf.Max(0.01f, game.initialGameSpeed);
+        float distance = matchGameSpeed ? game.FrameDistance :
+            Mathf.Lerp(moveSpeed * Time.deltaTime, game.FrameDistance * ratio, speedInfluence);
+
+        float leftBound = mainCamera.transform.position.x - leftBoundOffset;
+        Transform rightMost = segments[0];
+        float maxX = float.NegativeInfinity;
+        float minX = float.PositiveInfinity;
+        foreach (Transform segment in segments)
         {
-            return;
+            Vector3 position = segment.position;
+            position.x -= distance;
+            segment.position = position;
+            minX = Mathf.Min(minX, position.x);
+            if (position.x > maxX)
+            {
+                maxX = position.x;
+                rightMost = segment;
+            }
         }
-
-        // =========================================
-        // WAIT GAME START
-        // =========================================
-
-        if (!GameManager.Instance.isGameStarted)
-        {
-            return;
-        }
-
-        // =========================================
-        // STOP WHEN GAME OVER
-        // =========================================
-
-        if (GameManager.Instance.isGameOver)
-        {
-            return;
-        }
-
-        MoveSegments();
-
-        RecycleSegments();
-    }
-
-    // =====================================================
-    // MOVE
-    // =====================================================
-
-    private void MoveSegments()
-    {
-        float finalSpeed;
-
-        // =====================================
-        // GROUND SPEED
-        // =====================================
-
-        if (matchGameSpeed)
-        {
-            finalSpeed =
-                GameManager.Instance.GetFinalGameSpeed();
-        }
-        else
-        {
-            // =====================================
-            // NORMAL PARALLAX
-            // =====================================
-
-            float speedIncrease =
-                GameManager.Instance.gameSpeed -
-                GameManager.Instance.initialGameSpeed;
-
-            finalSpeed =
-                moveSpeed +
-                (speedIncrease * speedInfluence);
-        }
-
-        for (int i = 0; i < segments.Length; i++)
-        {
-            segments[i].position +=
-                Vector3.left *
-                finalSpeed *
-                Time.deltaTime;
-        }
-    }
-
-    // =====================================================
-    // LOOP
-    // =====================================================
-
-    private void RecycleSegments()
-    {
-        if (mainCamera == null)
-        {
-            return;
-        }
-
-        float leftBound =
-            mainCamera.transform.position.x -
-            leftBoundOffset;
-
-        Transform rightMost = GetRightMostSegment();
-
-        if (rightMost == null)
-        {
-            return;
-        }
+        if (minX >= leftBound) return;
 
         for (int i = 0; i < segments.Length; i++)
         {
@@ -207,28 +138,4 @@ public class InfiniteLayer : MonoBehaviour
         }
     }
 
-    // =====================================================
-    // GET RIGHT MOST
-    // =====================================================
-
-    private Transform GetRightMostSegment()
-    {
-        if (segments == null || segments.Length == 0)
-        {
-            return null;
-        }
-
-        Transform rightMost = segments[0];
-
-        for (int i = 1; i < segments.Length; i++)
-        {
-            if (segments[i].position.x >
-                rightMost.position.x)
-            {
-                rightMost = segments[i];
-            }
-        }
-
-        return rightMost;
-    }
 }

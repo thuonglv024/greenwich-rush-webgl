@@ -15,6 +15,6 @@ public class ItemPickup : MonoBehaviour
             player.CollectItem(itemType);
         }
 
-        Destroy(gameObject);
+        gameObject.SetActive(false);
     }
 }

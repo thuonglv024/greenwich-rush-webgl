@@ -8,7 +8,7 @@ public class FloatingItem : MonoBehaviour
     private float leftEdge;
     private Vector3 basePosition;
 
-    private void Start()
+    private void OnEnable()
     {
         basePosition = transform.position;
         leftEdge = Camera.main.ScreenToWorldPoint(Vector3.zero).x - 2f;
@@ -16,10 +16,11 @@ public class FloatingItem : MonoBehaviour
 
     private void Update()
     {
-        float speed = GameManager.Instance.GetFinalGameSpeed();
+        var game = GameManager.Instance;
+        if (!game) return;
 
         // Di chuyển cùng tốc độ game
-        basePosition += Vector3.left * speed * Time.deltaTime;
+        basePosition += Vector3.left * game.FrameDistance;
 
         // Chỉ nhấp lên xuống
         transform.position =
@@ -29,7 +30,7 @@ public class FloatingItem : MonoBehaviour
         // Xoá khi ra khỏi màn hình
         if (transform.position.x < leftEdge)
         {
-            Destroy(gameObject);
+            gameObject.SetActive(false);
         }
     }
 }

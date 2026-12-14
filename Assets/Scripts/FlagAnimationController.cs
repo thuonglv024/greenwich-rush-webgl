@@ -9,10 +9,14 @@ public class FlagAnimationController : MonoBehaviour
         animator = GetComponent<Animator>();
     }
 
+    private bool running;
+
     void Update()
     {
         if (GameManager.Instance == null) return;
 
+        if (running == GameManager.Instance.isGameStarted) return;
+        running = GameManager.Instance.isGameStarted;
         animator.SetBool(
             "isGameStarted",
             GameManager.Instance.isGameStarted

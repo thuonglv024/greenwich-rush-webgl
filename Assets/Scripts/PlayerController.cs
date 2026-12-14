@@ -46,7 +46,18 @@ public class PlayerController : MonoBehaviour
     // ANIMATION FIX
     // =====================================================
 
-    private bool stableGrounded;
+    // Distance limits apply only to jumps started under Stress.
+    [Min(1f)] public float minJumpDistance = 8.4f;
+    [Min(1f)] public float maxJumpDistance = 11.2f;
+    [Tooltip("Fraction of apex height lost at full Stress.")]
+    [Range(0f, 0.15f)] public float stressHeightLoss = 0.15f;
+    [Tooltip("Fraction of the jump spent rising at full Stress.")]
+    [Range(0.5f, 0.65f)] public float stressApex = 0.61f;
+    private bool stressJump;
+    private float jumpDistance;
+    private float jumpTravel;
+    private float lastHeight;
+    private Vector3 startPosition;
 
     // =====================================================
     // HEALTH
@@ -114,8 +125,9 @@ public class PlayerController : MonoBehaviour
 
     private void Awake()
     {
-        animator = GetComponent<Animator>();
+        animator = GetComponentInChildren<Animator>();
         character = GetComponent<CharacterController>();
+        startPosition = transform.position;
         audioSource = GetComponent<AudioSource>();
 
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
@@ -128,6 +140,8 @@ public class PlayerController : MonoBehaviour
 
     private void OnEnable()
     {
+        if (spriteRenderer) spriteRenderer.color = originalColor;
+        transform.position = startPosition;
         direction = Vector3.zero;
 
         currentHealth = 1;
@@ -135,13 +149,14 @@ public class PlayerController : MonoBehaviour
         hasShield = false;
         hasEnergy = false;
         hasStress = false;
+        stressJump = false;
+        stressCoroutine = null;
 
         isEnergyEnding = false;
 
         coyoteCounter = 0f;
         jumpBufferCounter = 0f;
 
-        stableGrounded = true;
 
         if (shieldIcon != null)
         {
@@ -184,9 +199,28 @@ public class PlayerController : MonoBehaviour
 
         HandleJump();
 
-        direction.y -= gravity * Time.deltaTime;
-
-        character.Move(direction * Time.deltaTime);
+        if (stressJump)
+        {
+            jumpTravel += GameManager.Instance.FrameDistance;
+            float t = Mathf.Clamp01(jumpTravel / jumpDistance);
+            float phase = (t - stressApex) / (t < stressApex ? stressApex : 1f - stressApex);
+            float height = jumpForce * jumpForce / (2f * gravity) * (1f - stressHeightLoss) * (1f - phase * phase);
+            float step = height - lastHeight;
+            lastHeight = height;
+            if (t >= 1f)
+            {
+                stressJump = false;
+                step -= 0.12f;
+            }
+            direction.y = step / Mathf.Max(Time.deltaTime, 0.0001f);
+            character.Move(Vector3.up * step);
+        }
+        else
+        {
+            // Normal jumps use vertical velocity, independent of scrolling speed.
+            direction.y -= gravity * Time.deltaTime;
+            character.Move(direction * Time.deltaTime);
+        }
 
         UpdateAnimator();
     }
@@ -194,6 +228,13 @@ public class PlayerController : MonoBehaviour
     // =====================================================
     // ANIMATOR
     // =====================================================
+
+    private void LateUpdate()
+    {
+        // EnergyRun animates visual scale from 1.4 to 2.4. Keep the feet aligned.
+        if (animator && animator.transform != transform)
+            animator.transform.localPosition = Vector3.up * (animator.transform.localScale.y - 1.4f) * 0.95f;
+    }
 
     private void UpdateAnimator()
     {
@@ -213,7 +254,7 @@ public class PlayerController : MonoBehaviour
     private void UpdateJumpTimers()
     {
         // ===== COYOTE TIME =====
-        if (character.isGrounded)
+        if (character.isGrounded && !stressJump)
         {
             coyoteCounter = coyoteTime;
         }
@@ -243,12 +284,25 @@ public class PlayerController : MonoBehaviour
         }
 
         // ===== BUFFERED JUMP =====
-        if (jumpBufferCounter > 0f &&
+        if (GameManager.Instance.isGameStarted && !stressJump && jumpBufferCounter > 0f &&
             coyoteCounter > 0f)
         {
             PlaySound(jumpSound, jumpVolume);
 
-            direction.y = jumpForce;
+            // The pickup state is sampled once, never halfway through a jump.
+            stressJump = hasStress;
+            if (stressJump)
+            {
+                float duration = 2f * jumpForce / gravity;
+                float minimum = Mathf.Lerp(minJumpDistance, maxJumpDistance, 0.55f);
+                jumpDistance = Mathf.Clamp(GameManager.Instance.GetFinalGameSpeed() * duration,
+                    minimum, maxJumpDistance);
+                lastHeight = jumpTravel = 0f;
+            }
+            else
+            {
+                direction.y = jumpForce;
+            }
 
             jumpBufferCounter = 0f;
             coyoteCounter = 0f;
@@ -312,13 +366,14 @@ public class PlayerController : MonoBehaviour
 
     private void HandleObstacleCollision(GameObject obstacle)
     {
+        if (!obstacle.activeSelf || GameManager.Instance.isGameOver) return;
         // =========================================
         // ENERGY MODE
         // =========================================
 
         if (hasEnergy)
         {
-            Destroy(obstacle);
+            obstacle.SetActive(false);
             return;
         }
 
@@ -328,7 +383,7 @@ public class PlayerController : MonoBehaviour
 
         if (hasShield)
         {
-            Destroy(obstacle);
+            obstacle.SetActive(false);
             BreakShield();
             return;
         }
@@ -341,7 +396,7 @@ public class PlayerController : MonoBehaviour
 
         if (currentHealth > 0)
         {
-            Destroy(obstacle);
+            obstacle.SetActive(false);
 
             StartCoroutine(HitFlashCoroutine());
         }
@@ -429,6 +484,12 @@ public class PlayerController : MonoBehaviour
     // ICON BLINK
     // =====================================================
 
+    private static void ShowIcon(GameObject icon)
+    {
+        if (icon.TryGetComponent(out CanvasGroup group)) group.alpha = 1f;
+        icon.SetActive(true);
+    }
+
     private System.Collections.IEnumerator BlinkIcon(
         GameObject icon,
         System.Func<bool> isActive
@@ -439,32 +500,16 @@ public class PlayerController : MonoBehaviour
             yield break;
         }
 
-        float blinkSpeed = 0.3f;
-
+        var group = icon.GetComponent<CanvasGroup>();
+        if (!group) group = icon.AddComponent<CanvasGroup>();
+        float phase = 0f;
         while (isActive())
         {
-            icon.SetActive(false);
-
-            yield return new WaitForSeconds(blinkSpeed);
-
-            if (!isActive())
-            {
-                break;
-            }
-
-            icon.SetActive(true);
-
-            yield return new WaitForSeconds(blinkSpeed);
-
-            blinkSpeed -= 0.03f;
-
-            if (blinkSpeed < 0.05f)
-            {
-                blinkSpeed = 0.05f;
-            }
+            phase += Time.deltaTime * (9f + Mathf.Min(phase * 0.3f, 10f));
+            group.alpha = 0.68f + 0.32f * Mathf.Cos(phase);
+            yield return null;
         }
-
-        icon.SetActive(false);
+        group.alpha = 1f;
     }
 
     // =====================================================
@@ -505,7 +550,7 @@ public class PlayerController : MonoBehaviour
 
         if (shieldIcon != null)
         {
-            shieldIcon.SetActive(true);
+            ShowIcon(shieldIcon);
         }
 
         Debug.Log("Shield Activated");
@@ -569,7 +614,7 @@ public class PlayerController : MonoBehaviour
 
         if (energyIcon != null)
         {
-            energyIcon.SetActive(true);
+            ShowIcon(energyIcon);
         }
 
         if (animator != null)
@@ -640,10 +685,8 @@ public class PlayerController : MonoBehaviour
 
         if (stressIcon != null)
         {
-            stressIcon.SetActive(true);
+            ShowIcon(stressIcon);
         }
-
-        GameManager.Instance.SetStressMode(true);
 
         float timer = stressDuration;
 
@@ -672,8 +715,6 @@ public class PlayerController : MonoBehaviour
         {
             stressIcon.SetActive(false);
         }
-
-        GameManager.Instance.SetStressMode(false);
 
         stressCoroutine = null;
     }

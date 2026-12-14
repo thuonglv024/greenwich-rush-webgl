@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class ObstacleGenerator : MonoBehaviour
@@ -47,9 +48,6 @@ public class ObstacleGenerator : MonoBehaviour
 
     public Transform itemParent;
 
-    // =====================================================
-    // NEW SPAWN SYSTEM
-    // =====================================================
 
     [Header("Dynamic Difficulty")]
 
@@ -76,233 +74,163 @@ public class ObstacleGenerator : MonoBehaviour
     private float nextSpawnDistance;
 
     private GameObject lastSpawnedObject;
-    private Vector3 lastObstaclePosition;
-    private bool hasSpawnedObstacle;
+    [Min(0.5f)] public float landingMargin = 2f;
+    private PlayerController runner;
+    private Camera view;
+    private float widest;
+    private float spawnX;
+    private bool first;
+    [Tooltip("Overhead obstacles leave the opening chase clear at ground level.")]
+    [SerializeField] private GameObject[] openingObstacles;
+    private int openingIndex;
+    private float itemTimer;
+    private readonly Dictionary<GameObject, List<GameObject>> pools = new Dictionary<GameObject, List<GameObject>>();
 
-    // =====================================================
-    // UNITY
-    // =====================================================
+    private void Awake()
+    {
+        runner = FindObjectOfType<PlayerController>();
+        view = Camera.main;
+        foreach (var entry in objects)
+        {
+            if (!entry.prefab || !entry.prefab.TryGetComponent(out BoxCollider box) ||
+                !entry.prefab.TryGetComponent(out SpriteRenderer sprite) || !sprite.sprite) continue;
+            widest = Mathf.Max(widest, box.size.x * Mathf.Abs(box.transform.localScale.x));
+            Warm(entry.prefab, 2, null);
+        }
+        foreach (var entry in items) Warm(entry.prefab, 1, itemParent);
+    }
+
+    private void Warm(GameObject prefab, int count, Transform parent)
+    {
+        if (!prefab || pools.ContainsKey(prefab)) return;
+        var pool = new List<GameObject>(count);
+        pools.Add(prefab, pool);
+        for (int i = 0; i < count; i++)
+        {
+            var instance = Instantiate(prefab, parent);
+            instance.SetActive(false);
+            pool.Add(instance);
+        }
+    }
+
+    private void Spawn(GameObject prefab, Vector3 position, Transform parent)
+    {
+        var pool = pools[prefab];
+        foreach (var instance in pool)
+        {
+            if (instance.activeSelf) continue;
+            instance.transform.position = position;
+            instance.SetActive(true);
+            return;
+        }
+        pool.Add(Instantiate(prefab, position, prefab.transform.rotation, parent));
+    }
 
     private void OnEnable()
     {
         distanceCounter = 0f;
-
-        GenerateNextSpawnDistance();
-
-        InvokeRepeating(
-            nameof(SpawnRandomItem),
-            itemSpawnInterval,
-            itemSpawnInterval
-        );
+        itemTimer = 0f;
+        lastSpawnedObject = null;
+        first = true;
+        openingIndex = 0;
+        nextSpawnDistance = 0f;
     }
 
     private void OnDisable()
     {
-        CancelInvoke();
+        foreach (var pool in pools.Values)
+            foreach (var instance in pool)
+                if (instance) instance.SetActive(false);
     }
 
-    private void Update()
+    // Move existing objects first. Carry overshoot into the next gap even on slow frames.
+    private void LateUpdate()
     {
-        if (GameManager.Instance == null) return;
-
-        if (GameManager.Instance.isGameOver) return;
-
-        float speed = GameManager.Instance.GetFinalGameSpeed();
-
-        // =====================================================
-        // DISTANCE BASED SPAWN
-        // =====================================================
-
-        distanceCounter += speed * Time.deltaTime;
-
-        if (distanceCounter >= nextSpawnDistance)
+        var game = GameManager.Instance;
+        if (!game || game.FrameDistance <= 0f) return;
+        itemTimer += Time.deltaTime;
+        float right = view.transform.position.x + view.orthographicSize * view.aspect;
+        float previousX = spawnX;
+        spawnX = Mathf.Max(transform.position.x, right + 2f);
+        if (!first) distanceCounter += spawnX - previousX;
+        if (first)
         {
-            SpawnObstacle();
-
-            distanceCounter = 0f;
-
-            GenerateNextSpawnDistance();
+            first = false;
+            distanceCounter = spawnX - (right - 1.9f);
+        }
+        distanceCounter += game.FrameDistance;
+        while (distanceCounter >= nextSpawnDistance)
+        {
+            distanceCounter -= nextSpawnDistance;
+            SpawnNext();
         }
     }
 
-    // =====================================================
-    // GENERATE NEXT DISTANCE
-    // =====================================================
+    private void SpawnNext()
+    {
+        GameObject prefab = null;
+        if (openingObstacles != null && openingIndex < openingObstacles.Length)
+            prefab = openingObstacles[openingIndex++];
+        if (!prefab || !pools.ContainsKey(prefab)) prefab = SelectObstacle();
+        Vector3 origin = transform.position;
+        origin.x = spawnX - distanceCounter;
+        if (prefab)
+        {
+            Spawn(prefab, origin + prefab.transform.position, null);
+            lastSpawnedObject = prefab;
+        }
+        GenerateNextSpawnDistance();
+
+        // Reserve a slot in the upcoming gap. Future obstacles cannot overlap the pickup.
+        if (itemSpawnInterval <= 0f || itemTimer < itemSpawnInterval) return;
+        float clearance = 2f + itemCheckRadius;
+        float low = Mathf.Max(minDistanceAfterObstacle, clearance);
+        float high = Mathf.Min(maxDistanceAfterObstacle, nextSpawnDistance - clearance);
+        if (high < low) return;
+        var item = SelectItem();
+        if (!item) return;
+        itemTimer %= itemSpawnInterval;
+        Spawn(item, new Vector3(origin.x + Random.Range(low, high),
+            Random.Range(minItemHeight, maxItemHeight), 0f), itemParent);
+    }
 
     private void GenerateNextSpawnDistance()
     {
-        if (GameManager.Instance == null)
-        {
-            nextSpawnDistance = easySpawnDistance;
-            return;
-        }
-
-        float speed = GameManager.Instance.GetFinalGameSpeed();
-
-        // Difficulty 0 -> 1
-        float difficulty = Mathf.InverseLerp(
-            minDifficultySpeed,
-            maxDifficultySpeed,
-            speed
-        );
-
-        // Speed càng cao -> khoảng cách càng thấp
-        float distance = Mathf.Lerp(
-            easySpawnDistance,
-            hardSpawnDistance,
-            difficulty
-        );
-
-        // Random nhẹ để gameplay tự nhiên hơn
-        distance += Random.Range(-1.5f, 1.5f);
-
-        // =====================================================
-        // STRESS MODE
-        // =====================================================
-
-        if (GameManager.Instance.spawnRateMultiplier > 1f)
-        {
-            distance *= stressDistanceMultiplier;
-        }
-
-        // =====================================================
-        // SAFE DISTANCE
-        // =====================================================
-
-        distance = Mathf.Max(distance, absoluteMinDistance);
-
-        nextSpawnDistance = distance;
+        var game = GameManager.Instance;
+        float difficulty = Mathf.InverseLerp(minDifficultySpeed, maxDifficultySpeed, game.GetFinalGameSpeed());
+        float desired = Mathf.Lerp(easySpawnDistance, hardSpawnDistance, difficulty)
+            * Mathf.Lerp(1f, stressDistanceMultiplier, game.StressBlend);
+        // A normal jump lasts the same time even when the road accelerates.
+        float flightTime = 2f * runner.jumpForce / runner.gravity;
+        float travel = Mathf.Max(runner.maxJumpDistance, game.GetFinalGameSpeed() * flightTime);
+        float floor = Mathf.Max(absoluteMinDistance, travel + landingMargin);
+        // Keep another obstacle visible before the previous one reaches the player.
+        float visible = view.transform.position.x + view.orthographicSize * view.aspect
+            - runner.transform.position.x - widest - 0.6f;
+        float ceiling = Mathf.Max(floor, visible);
+        float low = Mathf.Clamp(desired - 1.4f, floor, ceiling);
+        float high = Mathf.Clamp(Mathf.Max(desired + 1.4f,
+            floor + Mathf.Lerp(1.8f, 0.5f, game.StressBlend)), low, ceiling);
+        nextSpawnDistance = Random.Range(low, high);
     }
-
-    // =====================================================
-    // SPAWN OBSTACLE
-    // =====================================================
-
-    private void SpawnObstacle()
-    {
-        GameObject selectedPrefab = SelectObstacle();
-
-        if (selectedPrefab == null) return;
-
-        GameObject obstacle = Instantiate(selectedPrefab);
-
-        obstacle.transform.position += transform.position;
-
-        lastSpawnedObject = selectedPrefab;
-        lastObstaclePosition = obstacle.transform.position;
-
-        hasSpawnedObstacle = true;
-    }
-
-    // =====================================================
-    // SELECT OBSTACLE
-    // =====================================================
 
     private GameObject SelectObstacle()
     {
-        if (objects == null || objects.Length == 0)
+        float total = 0f;
+        foreach (var obj in objects)
+            if (obj.prefab && obj.prefab != lastSpawnedObject && pools.ContainsKey(obj.prefab))
+                total += obj.spawnChance;
+
+        float roll = Random.value * total;
+        foreach (var obj in objects)
         {
-            return null;
+            if (!obj.prefab || obj.prefab == lastSpawnedObject || !pools.ContainsKey(obj.prefab)
+                || obj.spawnChance <= 0f) continue;
+            roll -= obj.spawnChance;
+            if (roll <= 0f) return obj.prefab;
         }
-
-        float totalChance = 0f;
-
-        foreach (SpawnableObject obj in objects)
-        {
-            totalChance += obj.spawnChance;
-        }
-
-        if (totalChance <= 0f)
-        {
-            return null;
-        }
-
-        for (int attempt = 0; attempt < 10; attempt++)
-        {
-            float random = Random.Range(0f, totalChance);
-
-            foreach (SpawnableObject obj in objects)
-            {
-                if (random < obj.spawnChance)
-                {
-                    // Không spawn liên tục cùng 1 obstacle
-                    if (objects.Length > 1 &&
-                        obj.prefab == lastSpawnedObject)
-                    {
-                        break;
-                    }
-
-                    return obj.prefab;
-                }
-
-                random -= obj.spawnChance;
-            }
-        }
-
-        return objects[Random.Range(0, objects.Length)].prefab;
+        return lastSpawnedObject;
     }
-
-    // =====================================================
-    // SPAWN ITEM
-    // =====================================================
-
-    private void SpawnRandomItem()
-    {
-        if (!hasSpawnedObstacle) return;
-
-        GameObject selectedItem = SelectItem();
-
-        if (selectedItem == null) return;
-
-        for (int attempt = 0; attempt < 10; attempt++)
-        {
-            float randomDistance = Random.Range(
-                minDistanceAfterObstacle,
-                maxDistanceAfterObstacle
-            );
-
-            float randomHeight = Random.Range(
-                minItemHeight,
-                maxItemHeight
-            );
-
-            Vector3 spawnPosition = lastObstaclePosition;
-
-            spawnPosition.x += randomDistance;
-            spawnPosition.y = randomHeight;
-            spawnPosition.z = 0f;
-
-            // =========================================
-            // CHECK COLLISION
-            // =========================================
-
-            bool blocked = Physics2D.OverlapCircle(
-                spawnPosition,
-                itemCheckRadius,
-                LayerMask.GetMask("Obstacle")
-            );
-
-            // =========================================
-            // SAFE POSITION FOUND
-            // =========================================
-
-            if (!blocked)
-            {
-                Instantiate(
-                    selectedItem,
-                    spawnPosition,
-                    Quaternion.identity,
-                    itemParent
-                );
-
-                return;
-            }
-        }
-    }
-
-    // =====================================================
-    // SELECT ITEM
-    // =====================================================
 
     private GameObject SelectItem()
     {
