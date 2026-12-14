@@ -13,7 +13,7 @@ Nhấn **Space** hoặc **nhấp chuột trái** để đóng hướng dẫn. Nh
 | Vật phẩm | Tác dụng |
 | --- | --- |
 | Trái tim | Hồi một tim, tối đa ba tim. |
-| Khiên | Bảo vệ sư tử khi va chạm. |
+| Khiên | Sư tử mặc giáp và được bảo vệ khỏi một lần va chạm. |
 | Energy | Sư tử lái máy bay, tăng tốc và vượt qua vật cản. |
 | Stress | Tốc độ chạy tăng dần. Sư tử nhảy thấp hơn, lên chậm hơn và rơi nhanh hơn. |
 
@@ -24,6 +24,15 @@ Nhấn **Space** hoặc **nhấp chuột trái** để đóng hướng dẫn. Nh
 | Đứng chờ | Chạy | Nhảy | Lái máy bay | Thầy giáo |
 | :---: | :---: | :---: | :---: | :---: |
 | ![Sư tử đứng chờ](readme/idle.gif) | ![Sư tử chạy](readme/run.gif) | ![Sư tử nhảy](readme/lion-jump-full.gif) | ![Sư tử lái máy bay](readme/energyrun.gif) | ![Thầy giáo chạy](readme/teacher.gif) |
+
+<details>
+<summary><strong>Xem Knight Lion mặc giáp, nhảy và tháo giáp</strong></summary>
+
+Khi nhặt khiên, sư tử chuyển sang bộ giáp hiệp sĩ. Giáp tự tháo khi khiên hết thời gian hoặc vỡ do va chạm. Đường chạy tạm thời không có vật cản trong lúc mặc và tháo giáp.
+
+![Knight Lion mặc giáp, nhảy và trở lại trang phục thường](readme/knight-lion.gif)
+
+</details>
 
 <details>
 <summary><strong>Xem cảnh kết thúc</strong></summary>

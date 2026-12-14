@@ -10,6 +10,8 @@ public sealed class EnergyTrails : MonoBehaviour
     Sprite sprite;
     float amount;
     float clock;
+    int visibleCount;
+    float lastHeight;
 
     void Awake()
     {
@@ -32,31 +34,50 @@ public sealed class EnergyTrails : MonoBehaviour
         }
     }
 
-    public void Tick(bool active, float dt)
+    public void Tick(bool active, float dt, float focus)
     {
-        if (!active && amount <= 0) return;
+        // Only eight faint outer streaks at cruising speed. Energy retains all 44.
+        float breeze = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 1f, focus));
+        if (!active && amount <= 0 && breeze <= 0 && visibleCount == 0) return;
         amount = Mathf.MoveTowards(amount, active ? 1 : 0, dt * 4f);
-        if (amount <= 0) { Clear(); return; }
+        int count = amount > 0 ? Count : (breeze > 0 ? 8 : 0);
+        if (count == 0) { Clear(); return; }
+        while (visibleCount > count) lines[--visibleCount].enabled = false;
+        while (visibleCount < count) lines[visibleCount++].enabled = true;
         clock += dt;
         float h = 2f * view.orthographicSize;
+        if (lastHeight != h)
+        {
+            lastHeight = h;
+            for (int j = 0; j < Count; j++)
+            {
+                int index = Lane(j);
+                lines[j].transform.localScale = new Vector3(Speed(index) * 0.052f, h / 420f, 1);
+            }
+        }
         float w = h * view.aspect;
         Vector3 center = view.transform.position;
-        for (int i = 0; i < Count; i++)
+        for (int j = 0; j < count; j++)
         {
+            // Interleave the two edges so the same streaks persist across boosts.
+            int i = Lane(j);
             float y = (i + 0.5f) / Count - 0.5f;
-            float speed = 0.65f + Mathf.Repeat(i * i * 0.17321f, 1f);
+            float speed = Speed(i);
             float x = 0.5f - Mathf.Repeat(i * 0.618f + clock * speed, 1f);
-            var line = lines[i];
-            line.enabled = true;
+            var line = lines[j];
             line.transform.position = new Vector3(center.x + x * (w + 3f), center.y + y * h, 0);
-            line.transform.localScale = new Vector3(speed * 0.052f, h / 420f, 1);
-            float alpha = amount * (0.36f + Mathf.Abs(y) * 0.95f);
+            float edge = j < 8 ? breeze * 0.16f : 0f;
+            float alpha = Mathf.Lerp(edge, 0.36f + Mathf.Abs(y) * 0.95f, amount);
             line.color = i % 4 == 0 ? new Color(1, 0.86f, 0.31f, alpha) : new Color(1, 1, 1, alpha);
         }
     }
 
+    static int Lane(int j) => j % 2 == 0 ? j / 2 : Count - 1 - j / 2;
+    static float Speed(int i) => 0.65f + Mathf.Repeat(i * i * 0.17321f, 1f);
+
     public void Clear()
     {
+        visibleCount = 0;
         amount = clock = 0;
         foreach (var line in lines) line.enabled = false;
     }

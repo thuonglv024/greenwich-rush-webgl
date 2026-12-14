@@ -179,6 +179,7 @@ MonoBehaviour:
   useDynamicWidth: 0
   matchGameSpeed: 0
   speedInfluence: 1
+  fastParallax: 0.5
 --- !u!1 &15496709
 GameObject:
   m_ObjectHideFlags: 0
@@ -1884,6 +1885,7 @@ MonoBehaviour:
   useDynamicWidth: 0
   matchGameSpeed: 0
   speedInfluence: 1
+  fastParallax: 0.765
 --- !u!1 &608630616
 GameObject:
   m_ObjectHideFlags: 0
@@ -3055,6 +3057,7 @@ GameObject:
   - component: {fileID: 879904486}
   - component: {fileID: 879904489}
   - component: {fileID: 879904490}
+  - component: {fileID: 879904491}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -3129,7 +3132,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: b7feb0a6da2043e8b2cc08ed0fc55e58, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3177,6 +3180,47 @@ Transform:
   - {fileID: 1879904488}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &879904491
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 879904484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1226b6dc438b4263a98158501569f183, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  art: {fileID: 879904487}
+  run:
+  - {fileID: 21300000, guid: d81f39c29d2810e4599d194a7eacc4c7, type: 3}
+  - {fileID: 21300000, guid: 2b12cd3ebcfa3874d8b612e1c0f82380, type: 3}
+  - {fileID: 21300000, guid: 58755e63f1291bb49874229cd3006142, type: 3}
+  - {fileID: 21300000, guid: 0cb88549fa0523d448cbe69f22b78b96, type: 3}
+  - {fileID: 21300000, guid: fd9141fa90d53284894672dfbe009dcc, type: 3}
+  - {fileID: 21300000, guid: 8b47a7cd222a59042b7ffc777b3a8fa7, type: 3}
+  - {fileID: 21300000, guid: 70314bff4da1dff489584acbdc6d7456, type: 3}
+  - {fileID: 21300000, guid: ace6d423f3da1a34bb761e7cf4298797, type: 3}
+  - {fileID: 21300000, guid: 3b30d3ebc1da2824081c699a20438e8c, type: 3}
+  knight:
+  - {fileID: 21300000, guid: 2fc8ad0777bf432d81fb01a9d2b881f9, type: 3}
+  - {fileID: 21300000, guid: f089b0bb98934f48ac99868cb42ef788, type: 3}
+  - {fileID: 21300000, guid: 23b4b8e53dc7468f9f3fb5d0884a3519, type: 3}
+  - {fileID: 21300000, guid: c59bb4602a564f8992d45656faf70baf, type: 3}
+  - {fileID: 21300000, guid: 4b88baa7f34b4d90989ff5bc729f95cb, type: 3}
+  - {fileID: 21300000, guid: 637ced1fe6834d81a37dfbcaacbf7a71, type: 3}
+  - {fileID: 21300000, guid: 923c5d699c88448ab947179c0ed27314, type: 3}
+  - {fileID: 21300000, guid: 7086630ea31243bfbcad323fbd84c0b7, type: 3}
+  - {fileID: 21300000, guid: 50c84f3a6d5d4468837404532c3cb00e, type: 3}
+  jump:
+  - {fileID: 21300000, guid: 04b169f8c86e44545bcc9484dd0c99e4, type: 3}
+  - {fileID: 21300000, guid: cf022b19d3e18b2478129a2928869645, type: 3}
+  - {fileID: 21300000, guid: 3f00b98c101bc4c4b91c30b72418e3aa, type: 3}
+  - {fileID: 21300000, guid: c7145b636ccd1c747ac7cf7204ec17ea, type: 3}
+  - {fileID: 21300000, guid: eb052360ed12fe24d8ecf8d4c250c9ad, type: 3}
+  knightJump: {fileID: 2800000, guid: 93a56888780f4d89a449973ccb03984d, type: 3}
+  apex: {fileID: 2800000, guid: 9f96d8db7d944bacb14b1fb70edbc065, type: 3}
 --- !u!114 &879904489
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5012,6 +5056,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1354724814}
   - component: {fileID: 1354724815}
+  - component: {fileID: 1354724816}
   m_Layer: 0
   m_Name: Background
   m_TagString: Untagged
@@ -5050,7 +5095,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1354724813}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a48e423d38d34575bfebc67a6444924c, type: 3}
   m_Name: 
@@ -5094,6 +5139,29 @@ MonoBehaviour:
   fullSpeed: 30
   blendSeconds: 0.55
   strength: 1
+--- !u!114 &1354724816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1354724813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 649f8a210e39471ca3a995bfee976df9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  balancedSpeed: 12
+  highSpeed: 23
+  hysteresis: 2
+  blendSeconds: 4
+  landscapeShader: {fileID: 4800000, guid: face9e7725ba4cf6af3745cc36c262a0, type: 3}
+  phaseSeconds: 45
+  transitionSeconds: 6
+  scoreLabels:
+  - {fileID: 1112857531}
+  - {fileID: 333669708}
+  - {fileID: 1395116074}
 --- !u!1 &1356258578
 GameObject:
   m_ObjectHideFlags: 0
@@ -6539,6 +6607,7 @@ MonoBehaviour:
   useDynamicWidth: 0
   matchGameSpeed: 0
   speedInfluence: 1
+  fastParallax: 0.667
 --- !u!1 &1780490664
 GameObject:
   m_ObjectHideFlags: 0
@@ -7924,6 +7993,7 @@ MonoBehaviour:
   useDynamicWidth: 0
   matchGameSpeed: 0
   speedInfluence: 1
+  fastParallax: 0.7
 --- !u!1 &2101979109
 GameObject:
   m_ObjectHideFlags: 0

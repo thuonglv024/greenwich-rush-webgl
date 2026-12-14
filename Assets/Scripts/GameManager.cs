@@ -53,9 +53,13 @@ public class GameManager : MonoBehaviour
     [Min(0.1f)] public float stressRampSeconds = 1.4f;
     public float StressBlend { get; private set; }
     private EnergyTrails trails;
+    private RunLandscape landscape;
+    private static readonly int StrideRate = Animator.StringToHash("strideRate");
     private RunStory story;
     private bool ending;
     public float FrameDistance { get; private set; }
+    // Visual response only. Reset on each run, including restarts during a boost.
+    public float SpeedFocus { get; private set; }
     private int displayedScore = -1;
     private readonly char[] digits = new char[10];
 
@@ -134,6 +138,12 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
+        // Let the browser pace WebGL on requestAnimationFrame, including high-refresh screens.
+#if UNITY_WEBGL && !UNITY_EDITOR
+        Application.targetFrameRate = -1;
+#elif UNITY_STANDALONE && !UNITY_EDITOR
+        QualitySettings.vSyncCount = 1;
+#endif
         normalVisualScale = animator.transform.localScale;
         normalVisualPosition = animator.transform.localPosition;
         story = GetComponent<RunStory>();
@@ -151,6 +161,7 @@ public class GameManager : MonoBehaviour
         animator.SetBool("isGameStarted", false);
 
         trails = gameObject.AddComponent<EnergyTrails>();
+        landscape = FindObjectOfType<RunLandscape>();
 
         spawner.gameObject.SetActive(false);
 
@@ -184,7 +195,9 @@ public class GameManager : MonoBehaviour
     public void NewGame()
     {
         if (ending) return;
+        if (landscape) landscape.ResetRun();
         // Reset speed system
+        SpeedFocus = 0f;
         FrameDistance = 0f;
         trails.Clear();
 
@@ -238,6 +251,7 @@ public class GameManager : MonoBehaviour
         animator.transform.localPosition = normalVisualPosition;
         player.gameObject.SetActive(true);
         animator.Rebind();
+        animator.SetFloat(StrideRate, 1f);
         animator.SetBool("hasEnergy", false);
         animator.SetBool("isGrounded", true);
         animator.SetBool("isGameOver", false);
@@ -249,6 +263,7 @@ public class GameManager : MonoBehaviour
 
     private void ReturnToTutorial()
     {
+        if (landscape) landscape.ResetRun();
         ResetPlayerVisuals(false);
         score = 0f;
         scoreText.text = "00000";
@@ -257,6 +272,7 @@ public class GameManager : MonoBehaviour
 
         tutorialClosed = false;
 
+        SpeedFocus = 0f;
         FrameDistance = 0f;
         gameSpeed = 0f;
         trails.Clear();
@@ -383,8 +399,14 @@ public class GameManager : MonoBehaviour
             dt * (targetMultiplier > currentMultiplier ? 3f : 0.6f));
         StressBlend = Mathf.MoveTowards(StressBlend, player.hasStress ? 1f : 0f, dt / stressRampSeconds);
         gameSpeed += gameSpeedIncrease * currentMultiplier * dt;
-        trails.Tick(player.hasEnergy, dt);
-        FrameDistance = GetFinalGameSpeed() * dt;
+        float speed = GetFinalGameSpeed();
+        FrameDistance = speed * dt;
+        // Only the Run state uses this parameter. Never retime jumps or the finale.
+        float stride = Mathf.Lerp(1f, 1.45f, Mathf.InverseLerp(5f, 26f, speed));
+        animator.SetFloat(StrideRate, stride, .32f, dt);
+        float targetFocus = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 30f, speed));
+        SpeedFocus = Mathf.Lerp(SpeedFocus, targetFocus, 1f - Mathf.Exp(-dt / 0.45f));
+        trails.Tick(player.hasEnergy, dt, SpeedFocus);
         score += FrameDistance;
 
         int points = Mathf.FloorToInt(score);
@@ -442,6 +464,7 @@ public class GameManager : MonoBehaviour
     {
         if (ending || !isGameStarted) return;
         ending = true;
+        SpeedFocus = 0f;
         FrameDistance = 0f;
         gameSpeed = 0f;
         trails.Clear();

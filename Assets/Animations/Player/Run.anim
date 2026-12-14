@@ -22,28 +22,28 @@ AnimationClip:
     curve:
     - time: 0
       value: {fileID: 21300000, guid: d81f39c29d2810e4599d194a7eacc4c7, type: 3}
-    - time: 0.08571429
+    - time: 0.07936508
       value: {fileID: 21300000, guid: 2b12cd3ebcfa3874d8b612e1c0f82380, type: 3}
-    - time: 0.17142858
+    - time: 0.15873016
       value: {fileID: 21300000, guid: 58755e63f1291bb49874229cd3006142, type: 3}
-    - time: 0.25714287
+    - time: 0.23809524
       value: {fileID: 21300000, guid: 0cb88549fa0523d448cbe69f22b78b96, type: 3}
-    - time: 0.34285715
+    - time: 0.31746032
       value: {fileID: 21300000, guid: fd9141fa90d53284894672dfbe009dcc, type: 3}
-    - time: 0.42857143
+    - time: 0.3968254
       value: {fileID: 21300000, guid: 8b47a7cd222a59042b7ffc777b3a8fa7, type: 3}
-    - time: 0.51428574
+    - time: 0.47619048
       value: {fileID: 21300000, guid: 70314bff4da1dff489584acbdc6d7456, type: 3}
-    - time: 0.6
+    - time: 0.55555556
       value: {fileID: 21300000, guid: ace6d423f3da1a34bb761e7cf4298797, type: 3}
-    - time: 0.6857143
+    - time: 0.63492063
       value: {fileID: 21300000, guid: 3b30d3ebc1da2824081c699a20438e8c, type: 3}
     attribute: m_Sprite
     path: 
     classID: 212
     script: {fileID: 0}
     flags: 2
-  m_SampleRate: 35
+  m_SampleRate: 12.6
   m_WrapMode: 0
   m_Bounds:
     m_Center: {x: 0, y: 0, z: 0}

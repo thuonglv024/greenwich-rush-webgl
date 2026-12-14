@@ -84,6 +84,7 @@ public class ObstacleGenerator : MonoBehaviour
     [SerializeField] private GameObject[] openingObstacles;
     private int openingIndex;
     private float itemTimer;
+    private bool armorGap;
     private readonly Dictionary<GameObject, List<GameObject>> pools = new Dictionary<GameObject, List<GameObject>>();
 
     private void Awake()
@@ -131,6 +132,7 @@ public class ObstacleGenerator : MonoBehaviour
         distanceCounter = 0f;
         itemTimer = 0f;
         lastSpawnedObject = null;
+        armorGap = false;
         first = true;
         openingIndex = 0;
         nextSpawnDistance = 0f;
@@ -147,11 +149,35 @@ public class ObstacleGenerator : MonoBehaviour
     private void LateUpdate()
     {
         var game = GameManager.Instance;
-        if (!game || game.FrameDistance <= 0f) return;
+        if (!game) return;
+        if (runner.ChangingArmor)
+        {
+            if (!armorGap)
+            {
+                // Leave collectibles alone, including a second Shield pickup.
+                foreach (var entry in objects)
+                    if (entry.prefab && pools.TryGetValue(entry.prefab, out var pool))
+                        foreach (var obstacle in pool)
+                            if (obstacle.activeSelf) obstacle.SetActive(false);
+                armorGap = true;
+            }
+            return;
+        }
+        if (game.FrameDistance <= 0f) return;
         itemTimer += Time.deltaTime;
         float right = view.transform.position.x + view.orthographicSize * view.aspect;
         float previousX = spawnX;
         spawnX = Mathf.Max(transform.position.x, right + 2f);
+        if (armorGap)
+        {
+            // Resume offscreen without repaying missed spawns. At extreme speeds
+            // allow at least .75 seconds before the next obstacle reaches the runner.
+            armorGap = first = false;
+            distanceCounter = 0f;
+            float lead = spawnX - runner.transform.position.x - widest;
+            nextSpawnDistance = Mathf.Max(0f, game.GetFinalGameSpeed() * .75f - lead);
+            return;
+        }
         if (!first) distanceCounter += spawnX - previousX;
         if (first)
         {

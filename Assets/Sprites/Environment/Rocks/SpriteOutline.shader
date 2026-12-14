@@ -55,17 +55,25 @@ Shader "Custom/SpriteOutline"
             float _OutlineSize;
             sampler2D _MainTex, _SparkleSheet;
             float _Badge, _PulseStyle;
+            float4 _MainTex_TexelSize;
 
             v2f vert(appdata_t IN)
             {
                 // These sprites have centered pivots and standalone full-rect textures.
-                float pad = max(1.14, _Badge * 1.64);
+                float pad = _OutlineSize == 0 && _Badge == 0 ? 1 : max(1.14, _Badge * 1.64);
                 IN.vertex.xy *= pad;
                 v2f OUT;
                 OUT.vertex = UnityObjectToClipPos(IN.vertex);
                 OUT.texcoord = (IN.texcoord - 0.5) * pad + 0.5;
                 OUT.color = IN.color * _Color;
                 return OUT;
+            }
+
+            float2 stableUV(float2 uv, float2 footprint)
+            {
+                float2 p = uv * _MainTex_TexelSize.zw;
+                float2 anchor = floor(p + .5);
+                return (anchor + clamp((p - anchor) / min(1, footprint), -.5, .5)) * _MainTex_TexelSize.xy;
             }
 
             fixed4 sampleSprite(float2 uv)
@@ -84,6 +92,14 @@ Shader "Custom/SpriteOutline"
             fixed4 frag(v2f IN) : SV_Target
             {
                 float2 uv = IN.texcoord;
+                // Preserve subpixel motion. Sharpen texel interiors only when enlarged.
+                float2 footprint = max(fwidth(uv) * _MainTex_TexelSize.zw, .001);
+                if (_Badge == 0 && _OutlineSize == 0)
+                {
+                    fixed4 art = sampleSprite(stableUV(uv, footprint)) * IN.color;
+                    art.rgb *= art.a;
+                    return art;
+                }
                 float2 fxUV = uv;
                 float cycle = frac(_Time.y * 0.91 + _Badge + _OutlineColor.r * 0.19);
                 float pulse = 0.5 - 0.5 * cos(6.2831853 * cycle);
@@ -102,7 +118,8 @@ Shader "Custom/SpriteOutline"
                     float angle = cycle * 6.2831853;
                     pulse = 0.5 + 0.33 * sin(angle * 2) + 0.17 * sin(angle * 3 + 0.6);
                 }
-                fixed4 c = sampleSprite(uv) * IN.color;
+                // Preserve the heart's animated UVs and smooth contour derivatives.
+                fixed4 c = sampleSprite(stableUV(uv, footprint)) * IN.color;
                 c.rgb *= c.a;
                 fixed4 back;
                 if (_Badge > 0)

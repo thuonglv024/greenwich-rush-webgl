@@ -73,6 +73,10 @@ public class PlayerController : MonoBehaviour
     // =====================================================
 
     [Header("Shield")]
+    [Min(.1f)] public float equipSeconds = .64f;
+    [Min(.1f)] public float removeSeconds = .5f;
+    public float ArmorFit { get; private set; }
+    public bool ChangingArmor => hasShield ? ArmorFit < 1f : ArmorFit > 0f;
     public bool hasShield = false;
     public float shieldDuration = 10f;
     public GameObject shieldIcon;
@@ -146,6 +150,7 @@ public class PlayerController : MonoBehaviour
 
         currentHealth = 1;
 
+        ArmorFit = 0f;
         hasShield = false;
         hasEnergy = false;
         hasStress = false;
@@ -195,6 +200,9 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        float durationSeconds = hasShield ? equipSeconds : removeSeconds;
+        ArmorFit = Mathf.MoveTowards(ArmorFit, hasShield ? 1f : 0f,
+            Time.deltaTime / Mathf.Max(.1f, durationSeconds));
         UpdateJumpTimers();
 
         HandleJump();
@@ -367,6 +375,12 @@ public class PlayerController : MonoBehaviour
     private void HandleObstacleCollision(GameObject obstacle)
     {
         if (!obstacle.activeSelf || GameManager.Instance.isGameOver) return;
+        // Physics can deliver another trigger before the spawner clears its pools.
+        if (ChangingArmor)
+        {
+            obstacle.SetActive(false);
+            return;
+        }
         // =========================================
         // ENERGY MODE
         // =========================================
