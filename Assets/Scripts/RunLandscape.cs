@@ -100,7 +100,8 @@ public sealed class RunLandscape : MonoBehaviour
             for (int i = 1; i <= 2; i++)
             {
                 var road = Add("road" + i, 318, 480, Vector3.one, Kind.Road, i, rowHeight: 180);
-                Add("base", 558, 480, Vector3.one, Kind.Road, i, rowHeight: 180, reuse: road, crop: 137);
+                // Leave 5px below the viewport for a 3px impact shake and filtering.
+                Add("base", 558, 480, Vector3.one, Kind.Road, i, rowHeight: 180, reuse: road, crop: 133);
             }
             var flags = Add("flags", 272, 295, Vector3.one, Kind.Flags, 0, spacing: 394);
             Add("flags", 272, 295, Vector3.one, Kind.Flags, 1, spacing: 720, reuse: flags);

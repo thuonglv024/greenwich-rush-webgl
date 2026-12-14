@@ -37,11 +37,16 @@ Shader "Greenwich/RunLandscape"
             {
                 float width = _Layout.x, rows = _Layout.y, spacing = _Layout.z;
                 float column = i.pixel.x / width;
-                float row = frac(floor(column) / rows);
+                // Wrap an integer tile index before adding the local row offset.
+                float tile = floor(column);
+                float row = tile - rows * floor(tile / rows + .0001);
                 float localY = lerp(_Layout.w / 180.0, 1, i.pixel.y);
                 // Protect adjacent road rows when sampling between pixel centres.
                 if (rows > 1) localY = clamp(localY, .5 / 180, 1 - .5 / 180);
-                float2 uv = float2(frac(column), 1 - (row + localY / rows));
+                float2 uv = float2(frac(column), 1 - (row + localY) / rows);
+                // The wall art has three transparent columns along the right edge.
+                // Extend the last intact texel without changing its scroll period.
+                if (_Join.w > 0) uv.x = min(uv.x, 1 - 3.5 / width);
                 if (_Sky > 0)
                 {
                     // Keep the crescent below the score even on the 960 x 600 WebGL canvas.
@@ -59,6 +64,10 @@ Shader "Greenwich/RunLandscape"
 
                 // Both PNGs are loaded as display-space data, including pixel-art highlights.
                 half4 color = lerp(tex2D(_MainTex, uv), tex2D(_NightTex, uv), _Motion.y);
+                // Keep the original grass silhouette. The stone under it must
+                // cover the whole screen, including the road/wall overlap.
+                bool solidRoad = _Kind == 2 && (_Join.w > 0 || localY >= 46.0 / 180);
+                if (solidRoad && (_Join.w > 0 || rows > 2)) color.a = 1;
                 if (_Kind == 1) color.a *= _Motion.w;
                 if (_Join.y != 0)
                 {
@@ -69,7 +78,9 @@ Shader "Greenwich/RunLandscape"
                         float flagCentre = dx - frac(i.pixel.x / spacing) * spacing + 68.5;
                         clip(flagCentre * _Join.y - 116);
                     }
-                    else
+                    // The higher tier is always drawn last. Fade only that
+                    // surface over the intact lower one, in either direction.
+                    else if (!solidRoad || _Join.z > 0)
                     {
                         // The hedges, paving and stonework change at different points.
                         float roadY = _Join.w > 0 ? 1 : localY;
