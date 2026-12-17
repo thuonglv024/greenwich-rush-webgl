@@ -29,6 +29,14 @@ Nhấn **Space** hoặc **nhấp chuột trái** để đóng hướng dẫn. Nh
 | ![Lon Energy lấp lánh ánh vàng](readme/energy.gif) | **Energy** | Lái máy bay, tăng tốc và vượt qua vật cản. Các vệt sáng chạy ngang màn hình khi bay. |
 | ![Đám mây Stress với những tia sét](readme/stress.gif) | **Stress** | Tốc độ tăng dần, tầm nhìn thu hẹp. Sư tử nhảy thấp hơn, lên chậm hơn và rơi nhanh hơn. |
 
+## Hoạt ảnh vật cản theo tốc độ
+
+Cả 10 prefab từ Rock 001 đến Rock 010 đều có hoạt ảnh pixel art. Khi tốc độ thực tế đạt 15 đơn vị/giây, vật cản đang xuất hiện và vật cản mới chuyển sang **Basic**. Khi tốc độ giảm xuống dưới 13, vật cản trở lại **Normal**. Khoảng đệm này giúp hình ảnh ổn định khi tốc độ dao động.
+
+Ở chế độ Basic, máy ảnh không bật flash, đèn bàn đứng yên và biểu đồ được giản lược. Tờ đề thi dùng một khung hình tĩnh. Sinh viên mỹ thuật giữ nguyên hoạt ảnh vẽ tranh ở cả hai chế độ.
+
+Để chỉnh ngưỡng, xem `EnterBasic` và `ExitBasic` trong [ObstacleAnimation.cs](Assets/Scripts/ObstacleAnimation.cs). Mỗi prefab lưu các sprite và thời lượng từng khung hình theo giây. Khi tái sử dụng vật cản, hoạt ảnh bắt đầu lại theo tốc độ hiện tại. Việc đổi sprite giữ nguyên vùng va chạm.
+
 ## Hoạt ảnh
 
 ### Sư tử và thầy giáo

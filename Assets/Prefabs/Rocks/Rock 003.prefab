@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 6350942820942518742}
   - component: {fileID: 7242365219609045494}
   - component: {fileID: 7509099218869968653}
+  - component: {fileID: 8352769755184203003}
   m_Layer: 0
   m_Name: Rock 003
   m_TagString: Obstacle
@@ -119,3 +120,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 00bc9ee85f17bf04ea2a2fc353e39ca8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &8352769755184203003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2942694471478360752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1be9baf5df4e4dc183a80f5c00000000, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  normal:
+  - {fileID: 21300000, guid: 1be9baf5df4e4dc183a80f5c00000300, type: 3}
+  - {fileID: 21300000, guid: 1be9baf5df4e4dc183a80f5c00000301, type: 3}
+  - {fileID: 21300000, guid: 1be9baf5df4e4dc183a80f5c00000302, type: 3}
+  - {fileID: 21300000, guid: 1be9baf5df4e4dc183a80f5c00000303, type: 3}
+  normalSeconds:
+  - 0.18
+  - 0.18
+  - 0.22
+  - 0.12
+  basic:
+  - {fileID: 21300000, guid: 1be9baf5df4e4dc183a80f5c00000310, type: 3}
+  - {fileID: 21300000, guid: 1be9baf5df4e4dc183a80f5c00000311, type: 3}
+  - {fileID: 21300000, guid: 1be9baf5df4e4dc183a80f5c00000312, type: 3}
+  - {fileID: 21300000, guid: 1be9baf5df4e4dc183a80f5c00000313, type: 3}
+  basicSeconds:
+  - 0.12
+  - 0.12
+  - 0.12
+  - 0.12
