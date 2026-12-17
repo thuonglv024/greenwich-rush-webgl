@@ -1,6 +1,6 @@
 # Greenwich Rush
 
-[**Chơi trên trình duyệt**](https://thuonglv024.github.io/greenwich-rush-webgl/) · [Cập nhật mới](#cập-nhật-mới) · [Cách chơi](#cách-chơi) · [Vật phẩm](#vật-phẩm) · [Hoạt ảnh](#hoạt-ảnh) · [Mở dự án](#mở-dự-án)
+[**Chơi trên trình duyệt**](https://thuonglv024.github.io/greenwich-rush-webgl/) · [Cập nhật mới](#cập-nhật-mới) · [Cách chơi](#cách-chơi) · [Vật phẩm](#vật-phẩm) · [Vật cản](#hoạt-ảnh-vật-cản-theo-tốc-độ) · [Hoạt ảnh](#hoạt-ảnh) · [Mở dự án](#mở-dự-án)
 
 Sư tử bị thầy giáo đuổi qua sân trường. Sau năm giây, cậu tăng tốc và bỏ thầy lại phía sau. Đường chạy cứ nhanh dần. Liệu cậu có vượt qua được những chồng bài tập và deadline phía trước?
 
@@ -36,6 +36,19 @@ Cả 10 prefab từ Rock 001 đến Rock 010 đều có hoạt ảnh pixel art. 
 Ở chế độ Basic, máy ảnh không bật flash, đèn bàn đứng yên và biểu đồ được giản lược. Tờ đề thi dùng một khung hình tĩnh. Sinh viên mỹ thuật giữ nguyên hoạt ảnh vẽ tranh ở cả hai chế độ.
 
 Để chỉnh ngưỡng, xem `EnterBasic` và `ExitBasic` trong [ObstacleAnimation.cs](Assets/Scripts/ObstacleAnimation.cs). Mỗi prefab lưu các sprite và thời lượng từng khung hình theo giây. Khi tái sử dụng vật cản, hoạt ảnh bắt đầu lại theo tốc độ hiện tại. Việc đổi sprite giữ nguyên vùng va chạm.
+
+| Vật cản | Normal | Basic |
+| --- | :---: | :---: |
+| 001 · **Deadline** | <img src="readme/obstacles/001-normal.gif" width="144" alt="Deadline Normal"> | <img src="readme/obstacles/001-basic.gif" width="144" alt="Deadline Basic"> |
+| 002 · **Đề thi** | <img src="readme/obstacles/002-normal.gif" width="144" alt="Đề thi Normal"> | <img src="readme/obstacles/002-basic.gif" width="144" alt="Đề thi Basic"> |
+| 003 · **Bạn cùng lớp** | <img src="readme/obstacles/003-normal.gif" width="144" alt="Bạn cùng lớp Normal"> | <img src="readme/obstacles/003-basic.gif" width="144" alt="Bạn cùng lớp Basic"> |
+| 004 · **Tượng mèo suy tư** | <img src="readme/obstacles/004-normal.gif" width="144" alt="Tượng mèo suy tư Normal"> | <img src="readme/obstacles/004-basic.gif" width="144" alt="Tượng mèo suy tư Basic"> |
+| 005 · **Vovinam** | <img src="readme/obstacles/005-normal.gif" width="144" alt="Vovinam Normal"> | <img src="readme/obstacles/005-basic.gif" width="144" alt="Vovinam Basic"> |
+| 006 · **Vovinam đối kháng** | <img src="readme/obstacles/006-normal.gif" width="144" alt="Vovinam đối kháng Normal"> | <img src="readme/obstacles/006-basic.gif" width="144" alt="Vovinam đối kháng Basic"> |
+| 007 · **Sinh viên IT** | <img src="readme/obstacles/007-normal.gif" width="144" alt="Sinh viên IT Normal"> | <img src="readme/obstacles/007-basic.gif" width="144" alt="Sinh viên IT Basic"> |
+| 008 · **Thuyết trình** | <img src="readme/obstacles/008-normal.gif" width="144" alt="Thuyết trình Normal"> | <img src="readme/obstacles/008-basic.gif" width="144" alt="Thuyết trình Basic"> |
+| 009 · **Sinh viên mỹ thuật** | <img src="readme/obstacles/009-normal.gif" width="144" alt="Sinh viên mỹ thuật Normal"> | <img src="readme/obstacles/009-normal.gif" width="144" alt="Sinh viên mỹ thuật Basic"> |
+| 010 · **Nhiếp ảnh** | <img src="readme/obstacles/010-normal.gif" width="144" alt="Nhiếp ảnh Normal"> | <img src="readme/obstacles/010-basic.gif" width="144" alt="Nhiếp ảnh Basic"> |
 
 ## Hoạt ảnh
 
