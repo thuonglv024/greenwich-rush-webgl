@@ -8,6 +8,12 @@ Sư tử bị thầy giáo đuổi qua sân trường. Sau năm giây, cậu tă
 
 ## Cập nhật mới
 
+**Đường chạy ven sông** đi từ sân gạch Greenwich sang đường nhựa rồi trở lại sân trường. Các lớp thành phố, cầu, mái vòm và bờ sông cuộn với tốc độ khác nhau. Khi tốc độ tăng, cảnh xa cuộn chậm lại so với mặt đường và gợn nước dịu đi.
+
+| Sân trường | Ven sông ban đêm |
+| --- | --- |
+| ![Đường gạch trong Play Mode](readme/riverside-day.png) | ![Đường nhựa trong Play Mode](readme/riverside-night.png) |
+
 - **Nhịp chướng ngại vật đa dạng hơn.** Hai vật cản dưới đất có thể xuất hiện liên tiếp. Giữa hai lần nhảy, số lượng và vị trí vật cản trên cao cũng thay đổi. Game duy trì ít nhất hai vật cản trong khung hình khi chạy, trừ lúc mặc và tháo giáp.
 - **Vật phẩm xuất hiện ở cả hai độ cao.** Có món nằm trên đường đáp xuống, có món lơ lửng trên quỹ đạo nhảy. Vật phẩm xuất hiện tối đa hai lần liên tiếp trong cùng một vùng cao hoặc thấp.
 - **Nhảy liên tiếp dễ hơn.** Game ghi nhớ lệnh nhảy trong 0,16 giây. Bạn có thể nhấn ngay trước khi chạm đất để sư tử bật lên khi tiếp đất.
