@@ -627,6 +627,7 @@ public class PlayerController : MonoBehaviour
     private System.Collections.IEnumerator EnergyCoroutine()
     {
         hasEnergy = true;
+        GameManager.Instance.ClearLane(.8f);
         isEnergyEnding = false;
 
         if (energyIcon != null)
@@ -665,6 +666,7 @@ public class PlayerController : MonoBehaviour
         }
 
         hasEnergy = false;
+        GameManager.Instance.ClearLane(.8f);
         isEnergyEnding = false;
 
         if (energyIcon != null)
@@ -699,6 +701,7 @@ public class PlayerController : MonoBehaviour
     private System.Collections.IEnumerator StressCoroutine()
     {
         hasStress = true;
+        GameManager.Instance.ClearLane(GameManager.Instance.stressRampSeconds);
 
         if (stressIcon != null)
         {
@@ -727,6 +730,7 @@ public class PlayerController : MonoBehaviour
         }
 
         hasStress = false;
+        GameManager.Instance.ClearLane(GameManager.Instance.stressRampSeconds);
 
         if (stressIcon != null)
         {

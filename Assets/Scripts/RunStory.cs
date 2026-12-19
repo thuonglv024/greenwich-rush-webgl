@@ -30,6 +30,7 @@ public sealed class RunStory : MonoBehaviour
     private CharacterController runner;
     private float elapsed, playerX, groundY, stridePhase, footOffset, halfWidth;
     private const int Columns = 8, Rows = 8, FrameCount = 56;
+    public bool Chasing => chaser && chaser.enabled;
     public float ExtraSpeed { get; private set; }
 
     private void Awake()
@@ -162,6 +163,14 @@ public sealed class RunStory : MonoBehaviour
             yield return null;
         }
         returning.enabled = false;
+    }
+
+    public void ClearEnding(Animator animator)
+    {
+        white.gameObject.SetActive(false);
+        black.gameObject.SetActive(false);
+        sleeper.enabled = story.enabled = returning.enabled = false;
+        animator.GetComponent<SpriteRenderer>().forceRenderingOff = false;
     }
 
     public IEnumerator Ending(Animator animator, System.Action reset)

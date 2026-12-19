@@ -91,11 +91,24 @@ public class ObstacleGenerator : MonoBehaviour
     private bool lastItemHigh;
     private int sameHeightCount;
     private float itemTimer;
-    private bool armorGap;
+    private float clearUntilTime;
+    private RunLandscape landscape;
+
+    public void ClearLane(float seconds)
+    {
+        clearUntilTime = Mathf.Max(clearUntilTime, Time.time + seconds);
+        first = true;
+        // Keep collectibles alive across overlapping effects.
+        foreach (var entry in objects)
+            if (entry.prefab && pools.TryGetValue(entry.prefab, out var pool))
+                foreach (var obstacle in pool)
+                    if (obstacle.activeSelf) obstacle.SetActive(false);
+    }
     private readonly Dictionary<GameObject, List<GameObject>> pools = new Dictionary<GameObject, List<GameObject>>();
 
     private void Awake()
     {
+        landscape = FindObjectOfType<RunLandscape>();
         runner = FindObjectOfType<PlayerController>();
         view = Camera.main;
         foreach (var entry in objects)
@@ -139,7 +152,7 @@ public class ObstacleGenerator : MonoBehaviour
         distanceCounter = 0f;
         itemTimer = 0f;
         lastSpawnedObject = null;
-        armorGap = false;
+        clearUntilTime = 0f;
         first = true;
         sameHeightCount = 0;
         nextSpawnDistance = 0f;
@@ -159,18 +172,10 @@ public class ObstacleGenerator : MonoBehaviour
         if (!game) return;
         if (runner.ChangingArmor)
         {
-            if (!armorGap)
-            {
-                // Leave collectibles alone, including a second Shield pickup.
-                foreach (var entry in objects)
-                    if (entry.prefab && pools.TryGetValue(entry.prefab, out var pool))
-                        foreach (var obstacle in pool)
-                            if (obstacle.activeSelf) obstacle.SetActive(false);
-                armorGap = true;
-            }
+            if (!first) ClearLane(0f);
             return;
         }
-        if (game.FrameDistance <= 0f) return;
+        if (Time.time < clearUntilTime || game.FrameDistance <= 0f) return;
         itemTimer += Time.deltaTime;
         float right = view.transform.position.x + view.orthographicSize * view.aspect;
         float previousX = spawnX;
@@ -180,21 +185,19 @@ public class ObstacleGenerator : MonoBehaviour
         // collision removes the nearest obstacle before it leaves the screen.
         float budget = Mathf.Max(7.6f, right - runner.transform.position.x - widest * .5f - 1f);
         float gapLimit = budget * .5f;
-        if (first || armorGap)
+        if (first)
         {
-            // Seed two pass-under obstacles. Keep the first required jump
-            // beyond the right edge, including after an armor change.
+            // Re-enter from beyond the right edge after a chase or power change.
             lastAirCount = -1;
             airCount = repeatedCount = 0;
             previousGap = gapLimit;
             trailingGap = 0f;
-            float front = right - 1.9f;
+            float front = right + 1.5f;
             groupInterval = untilGround = Mathf.Max(gapLimit, speed * .85f - (front - runner.transform.position.x));
-            SpawnOverhead(front - gapLimit, speed, untilGround + gapLimit);
             SpawnOverhead(front, speed, untilGround);
             nextSpawnDistance = untilGround / Mathf.CeilToInt(untilGround / gapLimit);
             distanceCounter = spawnX - front;
-            armorGap = first = false;
+            first = false;
         }
         else
         {
@@ -337,6 +340,8 @@ public class ObstacleGenerator : MonoBehaviour
 
     void SpawnGround(float x)
     {
+        // Leave a reserved slot empty rather than shortening either jump interval.
+        if (landscape && landscape.OnRoadJoin(x)) return;
         var prefab = SelectObstacle();
         if (!prefab) return;
         Spawn(prefab, prefab.transform.position + Vector3.right * x, null);

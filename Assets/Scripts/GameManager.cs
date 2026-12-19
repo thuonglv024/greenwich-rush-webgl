@@ -57,6 +57,46 @@ public class GameManager : MonoBehaviour
     private static readonly int StrideRate = Animator.StringToHash("strideRate");
     private RunStory story;
     private bool ending;
+    private Coroutine finale;
+    private int pairs;
+    private bool awaitingSecondTap;
+    private float lastTap;
+    private int deathFrame;
+
+    public void ClearLane(float seconds)
+    {
+        if (spawner && spawner.isActiveAndEnabled) spawner.ClearLane(seconds);
+    }
+
+    // Three non-overlapping pairs. Ignore the input that caused the death.
+    private void CheckSkip()
+    {
+        if (Time.frameCount == deathFrame) return;
+        bool pressed = Input.touchCount > 0
+            ? Input.GetTouch(0).phase == TouchPhase.Began
+            : Input.GetMouseButtonDown(0);
+        if (pressed) EndingTap(Time.unscaledTime);
+    }
+
+    private void EndingTap(float now)
+    {
+        if (!ending) return;
+        float gap = now - lastTap;
+        lastTap = now;
+        if (gap > .85f) pairs = 0;
+        if (!awaitingSecondTap || gap > .4f)
+        {
+            awaitingSecondTap = true;
+            return;
+        }
+        awaitingSecondTap = false;
+        if (++pairs < 3) return;
+        StopCoroutine(finale);
+        finale = null;
+        story.ClearEnding(animator);
+        if (isGameOver) ReturnToTutorial();
+        ending = false;
+    }
     public float FrameDistance { get; private set; }
     // Visual response only. Reset on each run, including restarts during a boost.
     public float SpeedFocus { get; private set; }
@@ -217,7 +257,7 @@ public class GameManager : MonoBehaviour
         ResetPlayerVisuals(true);
         story.Begin(animator.GetComponent<SpriteRenderer>());
         spawner.gameObject.SetActive(false);
-        spawner.gameObject.SetActive(true);
+        // Advance starts spawning only after the teacher has left the view.
 
         // Hide UI
         gameOverText.gameObject.SetActive(false);
@@ -384,7 +424,8 @@ public class GameManager : MonoBehaviour
         // GAME OVER INPUT
         // =====================================
 
-        if (ending || isGameOver) return;
+        if (ending) { CheckSkip(); return; }
+        if (isGameOver) return;
 
         if (!isGameStarted)
         {
@@ -394,6 +435,8 @@ public class GameManager : MonoBehaviour
 
         float dt = Time.deltaTime;
         story.Advance(dt);
+        if (!story.Chasing && !spawner.gameObject.activeSelf)
+            spawner.gameObject.SetActive(true);
         DriftMist(dt);
         currentMultiplier = Mathf.MoveTowards(currentMultiplier, targetMultiplier,
             dt * (targetMultiplier > currentMultiplier ? 3f : 0.6f));
@@ -493,12 +536,16 @@ public class GameManager : MonoBehaviour
         isGameOver = true;
         UpdateHiscore();
         player.StopAllCoroutines();
-        StartCoroutine(FinishRun());
+        pairs = 0;
+        awaitingSecondTap = false;
+        deathFrame = Time.frameCount;
+        finale = StartCoroutine(FinishRun());
     }
 
     private System.Collections.IEnumerator FinishRun()
     {
         yield return story.Ending(animator, ReturnToTutorial);
+        finale = null;
         ending = false;
     }
 

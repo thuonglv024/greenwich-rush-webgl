@@ -14,7 +14,7 @@ Sư tử bị thầy giáo đuổi qua sân trường. Sau năm giây, cậu tă
 | --- | --- |
 | ![Đường gạch trong Play Mode](readme/riverside-day.png) | ![Đường nhựa trong Play Mode](readme/riverside-night.png) |
 
-- **Nhịp chướng ngại vật đa dạng hơn.** Hai vật cản dưới đất có thể xuất hiện liên tiếp. Giữa hai lần nhảy, số lượng và vị trí vật cản trên cao cũng thay đổi. Game duy trì ít nhất hai vật cản trong khung hình khi chạy, trừ lúc mặc và tháo giáp.
+- **Nhịp chướng ngại vật đa dạng hơn.** Hai vật cản dưới đất có thể xuất hiện liên tiếp. Giữa hai lần nhảy, số lượng và vị trí vật cản trên cao cũng thay đổi. Vật cản chỉ bắt đầu xuất hiện khi giáo viên đã ra khỏi màn hình. Vật cản dưới đất tránh vùng nối đường gạch và đường nhựa. Khi nhận hoặc hết hiệu ứng Giáp, Stress hay Energy, các vật cản hiện có sẽ biến mất.
 - **Vật phẩm xuất hiện ở cả hai độ cao.** Có món nằm trên đường đáp xuống, có món lơ lửng trên quỹ đạo nhảy. Vật phẩm xuất hiện tối đa hai lần liên tiếp trong cùng một vùng cao hoặc thấp.
 - **Nhảy liên tiếp dễ hơn.** Game ghi nhớ lệnh nhảy trong 0,16 giây. Bạn có thể nhấn ngay trước khi chạm đất để sư tử bật lên khi tiếp đất.
 - **Giáp và máy bay có phản hồi va chạm.** Màn hình rung nhẹ và phát tiếng va chạm ngay cả khi sư tử không mất tim. Hình sư tử mặc giáp khi nhảy cũng được phóng lớn để cân đối với dáng chạy.
@@ -24,7 +24,7 @@ Sư tử bị thầy giáo đuổi qua sân trường. Sau năm giây, cậu tă
 
 Nhấn **Space** hoặc **nhấp chuột trái** để đóng hướng dẫn. Nhấn lần nữa để bắt đầu. Sư tử tự chạy, bạn dùng cùng phím hoặc nút chuột để nhảy qua vật cản dưới đất. Khi gặp vật cản trên cao, hãy chạy bên dưới.
 
-Điểm tăng theo quãng đường. Khi hết tim, hãy chờ hết hoạt cảnh để quay lại màn hình hướng dẫn và thử phá kỷ lục.
+Điểm tăng theo quãng đường. Khi hết tim, bạn có thể chờ hết hoạt cảnh hoặc **nhấp đúp 3 lần liên tiếp** (6 lần nhấp hoặc chạm) để quay lại màn hình hướng dẫn.
 
 ## Vật phẩm
 

@@ -115,6 +115,15 @@ public sealed class RunLandscape : MonoBehaviour
         Advance(0, 0);
     }
 
+    // GameManager has integrated FrameDistance before either LateUpdate runs.
+    public bool OnRoadJoin(float worldX)
+    {
+        float pixels = Height / (2 * view.orthographicSize);
+        float x = 792 + (worldX - panelCenter.x + GameManager.Instance.score) * pixels;
+        float half = RouteWidth * .5f;
+        return Mathf.Abs(Mathf.Repeat(x + half * .5f, half) - half * .5f) < 315;
+    }
+
     void LateUpdate()
     {
         if (!Mathf.Approximately(panel.transform.localScale.x, 2 * view.orthographicSize * view.aspect + 1))

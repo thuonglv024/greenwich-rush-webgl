@@ -91,6 +91,20 @@ Shader "Greenwich/RunLandscape"
                     half3 soft = .5*(tex2D(_Route,uv+float2(.00065,0)).rgb
                                     +tex2D(_Route,uv-float2(.00065,0)).rgb);
                     art.rgb = lerp(art.rgb,soft,_Motion.w*.6);
+                    float routeX = frac(x/3)*9600;
+                    float joinDistance = abs(frac(routeX/4800+.5)-.5)*4800;
+                    if (p.y >= 721 && p.y < 835)
+                    {
+                        half fade = 1-smoothstep(130,285,joinDistance);
+                        art.rgb = lerp(art.rgb, half3(.64,.56,.47), .35*fade);
+                    }
+                    // Replace fine print with a solid plaque insert at speed.
+                    if (p.y >= 907 && p.y < 923)
+                    {
+                        float4 dx = abs(routeX-float4(950,3480,5950,8310));
+                        if (min(min(dx.x,dx.y),min(dx.z,dx.w)) < 99)
+                            art.rgb = lerp(art.rgb,half3(.15,.22,.32),saturate(_Motion.w*2));
+                    }
                     color = lerp(color,art.rgb,art.a);
                 }
                 float night = _Motion.y*smoothstep(310,450,p.y);
