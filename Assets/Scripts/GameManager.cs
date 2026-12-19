@@ -191,8 +191,10 @@ public class GameManager : MonoBehaviour
         retryButton.gameObject.SetActive(false);
         CreateMist();
         UpdateHiscore();
+#if !UNITY_WEBGL || UNITY_EDITOR
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+#endif
 
         player = FindObjectOfType<PlayerController>();
         spawner = FindObjectOfType<ObstacleGenerator>();
