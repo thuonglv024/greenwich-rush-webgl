@@ -6,6 +6,16 @@ Sư tử bị thầy giáo đuổi qua sân trường. Sau năm giây, cậu tă
 
 ![Thầy giáo ôm sách đuổi theo sư tử](readme/chase.gif)
 
+## Phòng chơi trực tuyến
+
+[Chơi ngay](https://thuonglv024.github.io/greenwich-rush-webgl/) · [Top 5 trực tiếp cho màn hình lớn](https://thuonglv024.github.io/greenwich-rush-webgl/top5.html)
+
+Nhập biệt danh công khai và chọn **Vào chơi**. Mỗi người chạy một lượt riêng. Phòng có 20 suất. Khi phòng đầy, người vào trước được ưu tiên. Bắt đầu trong 45 giây khi đến lượt. Hết tim hoặc rời phòng sẽ trả suất cho người kế tiếp. Chơi lại sẽ xếp hàng từ đầu.
+
+Top 5 giữ điểm cao nhất theo mã trình duyệt. Khi bằng điểm, ai đạt trước xếp trên. Đổi máy hoặc xóa dữ liệu trang sẽ tạo mã mới. Màn hình trực tiếp tự cập nhật sau mỗi lượt và không chiếm suất chơi.
+
+Máy chủ dùng Cloudflare Workers và SQLite Durable Objects. Cấu hình trong [online](online/). Để thử cục bộ, chạy `npx wrangler dev --local --port 8796` trong thư mục này với dữ liệu trống, rồi phục vụ thư mục `docs` ở `http://127.0.0.1:8096`. Kiểm thử bằng `node test.cjs` với thư viện `ws`. Khi đổi máy chủ, cập nhật địa chỉ WebSocket trong room.js và top5.html cùng nguồn cho phép trong worker.mjs.
+
 ## Cập nhật mới
 
 **Đường chạy ven sông** đi từ sân gạch Greenwich sang đường nhựa rồi trở lại sân trường. Các lớp thành phố, cầu, mái vòm và bờ sông cuộn với tốc độ khác nhau. Khi tốc độ tăng, cảnh xa cuộn chậm lại so với mặt đường và gợn nước dịu đi.

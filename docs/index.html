@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en-us">
+<html lang="vi">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity WebGL Player | unity-2D-endless_runner</title>
+    <title>Greenwich Rush | Phòng chơi</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,9 +18,26 @@
       @media (max-width: 550px) { #unity-build-title { display: none } }
       @media (max-width: 260px) { #unity-webgl-logo { display: none } }
     </style>
+    <link rel="stylesheet" href="room.css?v=room16a">
   </head>
   <body>
     <div id="unity-container" class="unity-desktop">
+      <section id="lobby">
+        <div id="room-card">
+          <h1><span>GREENWICH</span> RUSH</h1>
+          <div id="count">Đang kết nối…</div>
+          <div id="columns">
+            <form id="entry">
+              <div id="last"></div>
+              <label for="nick">Tên hiển thị</label>
+              <input id="nick" maxlength="16" placeholder="Nhập tên của bạn" autocomplete="nickname">
+              <button id="enter" disabled>Đang tải game…</button>
+              <p id="notice" role="status"></p>
+            </form>
+            <aside id="board"><h2>TOP 5 · KỶ LỤC</h2><ol id="ranks"></ol><a href="top5.html" target="_blank" rel="noopener">Xem Top 5 trực tiếp ↗</a></aside>
+          </div>
+        </div>
+      </section>
       <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
       <div id="unity-loading-bar">
         <div id="unity-logo"></div>
@@ -32,9 +49,10 @@
       <div id="unity-footer">
         <div id="unity-webgl-logo"></div>
         <div id="unity-fullscreen-button"></div>
-        <div id="unity-build-title">unity-2D-endless_runner</div>
+        <div id="unity-build-title">Greenwich Rush</div>
       </div>
     </div>
+    <script src="room.js?v=room16a"></script>
     <script>
 
       var container = document.querySelector("#unity-container");
@@ -69,11 +87,11 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/docs.loader.js?v=r15b-0ee5a04";
+      var loaderUrl = buildUrl + "/docs.loader.js?v=room16a";
       var config = {
-        dataUrl: buildUrl + "/docs.data?v=r15b-0ee5a04",
-        frameworkUrl: buildUrl + "/docs.framework.js?v=r15b-0ee5a04",
-        codeUrl: buildUrl + "/docs.wasm?v=r15b-0ee5a04",
+        dataUrl: buildUrl + "/docs.data?v=room16a",
+        frameworkUrl: buildUrl + "/docs.framework.js?v=room16a",
+        codeUrl: buildUrl + "/docs.wasm?v=room16a",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Holberton School",
         productName: "unity-2D-endless_runner",
@@ -90,8 +108,9 @@
           progressBarFull.style.width = 100 * progress + "%";
               }).then((unityInstance) => {
                 loadingBar.style.display = "none";
+                window.rushRoom.loaded();
                 fullscreenButton.onclick = () => {
-                  unityInstance.SetFullscreen(1);
+                  container.requestFullscreen?.();
                 };
               }).catch((message) => {
                 alert(message);

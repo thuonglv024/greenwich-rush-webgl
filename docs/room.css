@@ -1,0 +1,38 @@
+#lobby {
+  position:absolute; inset:0 0 38px; overflow:auto; z-index:2;
+  background:linear-gradient(115deg,#091b39f7,#0a294dde),repeating-linear-gradient(0deg,#133459 0 2px,#172a42 2px 4px);
+  color:#fff6d9; font:600 clamp(13px,1.7vw,17px)/1.5 system-ui,sans-serif;
+}
+#lobby:not([hidden]) { display:flex }
+#lobby * { box-sizing:border-box }
+#room-card { margin:auto; width:min(92%,740px); padding:18px 0 }
+#lobby h1 { margin:0; font:1000 clamp(24px,5vw,55px)/1.1 Arial,sans-serif; letter-spacing:-1px; color:#ffca56; text-shadow:0 4px #984435 }
+#lobby h1 span { color:#beea66; text-shadow:0 4px #267056 }
+#count { color:#99e7ed; margin:12px 0 22px }
+#entry,#board { min-width:0 }
+#board { padding:14px 22px; background:#10213e; border:2px solid #385679; box-shadow:0 5px #081832 }
+#board h2 { margin:0; font-size:1em; color:#ffcd66; letter-spacing:2px }
+#ranks { margin:6px 0 0; padding-left:24px }
+#ranks li { padding:5px 0; border-top:1px solid #304561; overflow-wrap:anywhere }
+#ranks li:first-child { color:#ffcd66 }
+#ranks strong { float:right; margin-left:6px; font-family:monospace; font-size:1.15em }
+#columns { display:grid; grid-template-columns:1fr 1fr; gap:6%; align-items:center }
+#entry input,#entry button { width:100%; padding:10px; border:2px solid #fff6d9; color:#132d4d; font:inherit; margin:6px 0 }
+#entry button { background:#ffca56; box-shadow:0 4px #b55b39; cursor:pointer; font-weight:850 }
+#entry button:hover { background:#ffdf8b }
+#entry button:disabled { opacity:.65; cursor:wait }
+#notice { color:#bbd4ef; font-size:.9em; margin:12px 0 0 }
+#last { color:#beea66; margin-bottom:8px }
+#unity-container:fullscreen { display:grid; place-content:center; background:#101c32; transform:none; width:100vw; height:100vh }
+#unity-container:fullscreen #unity-canvas { width:min(100vw,160vh) }
+#unity-container:fullscreen #unity-footer { display:none }
+#unity-container:fullscreen #lobby { bottom:0 }
+#unity-warning { z-index:4 }
+@media(max-width:580px) {
+  #lobby { position:fixed; inset:0 }
+  #unity-container.unity-desktop:has(#lobby:not([hidden])) { position:static; transform:none }
+  #columns { grid-template-columns:1fr; gap:20px }
+  #room-card { max-width:360px }
+}
+
+#board a { display:block; color:#99e7ed; margin-top:8px; font-size:.9em }

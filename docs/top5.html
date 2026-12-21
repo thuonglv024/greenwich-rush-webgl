@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top 5 trực tiếp · Greenwich Rush</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#fff9df;background:#081831;font:600 clamp(14px,2.3vmin,32px)/1.3 system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#06163299,#081831ed),url(night.png) center/cover;image-rendering:pixelated}
+main{width:min(92vw,124vh,1500px);margin:auto;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:3vh 0}
+header,footer,li,#summary{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{color:#bce87a;font-weight:900;letter-spacing:.06em}
+header span{color:#ffc866}
+#live{font-size:.85em;color:#ffce70}
+#live.on{color:#87f3bb}
+#live:before{content:"";display:inline-block;width:.65em;height:.65em;margin-right:.5em;background:currentColor}
+h1{margin:2vh 0;color:#fff3c9;font:1000 clamp(32px,7.4vmin,110px)/1.12 Arial,sans-serif;text-shadow:0 .07em #ad562f}
+#summary{flex-wrap:wrap;gap:.3em}
+#online{color:#c2dbf6}
+ol{padding:0;margin:1.8vh 0;display:grid;gap:1.1vh}
+li{border:2px solid #42648a;box-shadow:0 4px #06132b;background:#10284af5;padding:1.1vh 2.5%;font-size:clamp(18px,3.8vmin,56px);min-height:9.7vh}
+li b{color:#91b8e5;font:900 1em monospace}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}
+li strong{font:bold 1.12em monospace;letter-spacing:.04em}
+li:first-child{background:#ffcf68;border-color:#fff0aa;color:#192944;box-shadow:0 4px #b76636}
+li:first-child b{color:#8c4416}
+li:nth-child(2) b{color:#e2edf5}
+li:nth-child(3) b{color:#ffab71}
+footer{margin-top:1vh;color:#bcdbeb;flex-wrap:wrap}
+#latest{color:#fff6df;overflow-wrap:anywhere}
+button,a{font:inherit;color:#ace5fc;cursor:pointer;text-decoration:underline;background:none;border:0;padding:0}
+button:disabled{display:none}
+nav{display:flex;gap:1em}
+@keyframes pulse{0%{color:#ffcd63;transform:translateY(-4px)}100%{transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){.update{animation:pulse .85s ease-out}}
+@media(max-width:540px){li{gap:.6em}header{font-size:12px}}
+#scan{display:none}
+@media(min-aspect-ratio: 16/10) and (min-width:960px){
+  main{transform:translateX(-9vw);width:min(69vw,116vh)}
+  #scan{position:fixed;display:grid;gap:.65em;right:3vw;top:50%;transform:translateY(-50%);width:16vw;color:#fff6df;text-decoration:none;text-align:center}
+  #scan img{width:100%;image-rendering:pixelated}
+}
+</style>
+<main>
+  <header><div>GREENWICH <span>RUSH</span></div><div id="live">Đang kết nối</div></header>
+  <div id="summary"><h1>TOP 5</h1><div id="online"></div></div>
+  <ol id="list"></ol>
+  <footer><div id="latest" role="status">Đang chờ lượt chạy đầu tiên</div>
+    <nav><a href="./">Vào chơi</a><button id="full">Toàn màn hình</button></nav>
+  </footer>
+</main>
+<a id="scan" href="./"><img alt="QR vào chơi" src="play-qr.png">Quét mã để chơi</a>
+<script>
+const el=id=>document.getElementById(id);
+const rows=Array.from({length:5},(_,i)=>{
+  const row=document.createElement('li');
+  const no=document.createElement('b'),name=document.createElement('span'),points=document.createElement('strong');
+  no.textContent='0'+(i+1);
+  name.textContent='—';
+  points.textContent='·····';
+  row.append(no,name,points);
+  el('list').append(row);
+  return {name,points};
+});
+let stamp,backoff=1000;
+function connect(){
+  const ws=new WebSocket(location.hostname==='127.0.0.1'?'ws://127.0.0.1:8796/room':'wss://greenwich-rush-room.thuonglv-workspace.workers.dev/room');
+  let last=Date.now();
+  const timer=setInterval(()=>{
+    if(Date.now()-last>50000) ws.close();
+    else if(ws.readyState===1) ws.send('{"type":"ping"}');
+  },15000);
+  ws.onclose=()=>{
+    clearInterval(timer);
+    el('live').className='';
+    el('live').textContent='Đang kết nối lại';
+    setTimeout(connect,backoff);
+    backoff=Math.min(15000,backoff*2);
+  };
+  ws.onmessage=e=>{
+    last=Date.now();
+    backoff=1000;
+    const data=JSON.parse(e.data);
+    if(data.pong)return;
+    el('live').textContent='TRỰC TIẾP';
+    el('live').className='on';
+    el('online').textContent=data.count+'/20 đang chơi · '+data.waiting+' đang chờ';
+    rows.forEach(({name,points},i)=>{
+      const p=data.ranks[i];
+      name.textContent=p?p.name:'—';
+      points.textContent=p?String(p.score).padStart(5,'0'):'·····';
+    });
+    const run=data.latest;
+    if(run && stamp!==run.stamp){
+      stamp=run.stamp;
+      const target=el('latest');
+      target.textContent='Lượt gần nhất · '+run.name+' · '+run.score+' điểm';
+      target.classList.remove('update');
+      void target.offsetWidth;
+      target.classList.add('update');
+    }
+  };
+}
+el('full').disabled=!document.fullscreenEnabled;
+el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onfullscreenchange=()=>el('full').textContent=document.fullscreenElement?'Thu nhỏ':'Toàn màn hình';
+connect();
+</script>
+</html>

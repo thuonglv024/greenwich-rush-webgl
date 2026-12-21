@@ -305,6 +305,9 @@ public class GameManager : MonoBehaviour
 
     private void ReturnToTutorial()
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        RushEvent(3, 0);
+#endif
         if (landscape) landscape.ResetRun();
         ResetPlayerVisuals(false);
         score = 0f;
@@ -363,6 +366,13 @@ public class GameManager : MonoBehaviour
     // START GAME
     // =====================================================
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    private static extern int RushCanPlay();
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    private static extern void RushEvent(int kind, int points);
+#endif
+
     public void GameStart()
     {
         // =========================================
@@ -406,7 +416,9 @@ public class GameManager : MonoBehaviour
             && !isGameStarted)
         {
             isGameStarted = true;
-
+#if UNITY_WEBGL && !UNITY_EDITOR
+            RushEvent(1, 0);
+#endif
             NewGame();
 
             if (gameStartText != null)
@@ -427,6 +439,9 @@ public class GameManager : MonoBehaviour
         // =====================================
 
         if (ending) { CheckSkip(); return; }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (RushCanPlay() == 0) return;
+#endif
         if (isGameOver) return;
 
         if (!isGameStarted)
@@ -509,6 +524,9 @@ public class GameManager : MonoBehaviour
     {
         if (ending || !isGameStarted) return;
         ending = true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        RushEvent(2, Mathf.FloorToInt(score));
+#endif
         SpeedFocus = 0f;
         FrameDistance = 0f;
         gameSpeed = 0f;
