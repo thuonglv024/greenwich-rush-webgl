@@ -2,6 +2,38 @@
   const byId = id => document.getElementById(id);
   const panel = byId('lobby'), nick = byId('nick'), action = byId('enter');
   const note = byId('notice'), canvas = byId('unity-canvas');
+  const rotate = byId('rotate');
+  const portrait = matchMedia('(orientation: portrait)');
+  const mobile = navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)
+    || (navigator.maxTouchPoints > 0 && Math.min(screen.width,screen.height) <= 600);
+  document.documentElement.classList.toggle('phone', Boolean(mobile));
+  let pending = '';
+  function needsRotation() {
+    // A software keyboard can make a portrait viewport wider than it is tall.
+    if (mobile && screen.orientation?.type) return screen.orientation.type.startsWith('portrait') || portrait.matches;
+    if (mobile && typeof window.orientation === 'number') return window.orientation % 180 === 0 || portrait.matches;
+    return portrait.matches && (mobile || window.innerWidth <= 540);
+  }
+  function checkRotation() {
+    if (pending && phase === 'idle' && !needsRotation()) {
+      const name = pending;
+      pending = '';
+      phase = 'joining';
+      send('join',{name,id:player});
+    }
+    rotate.hidden = !(pending || (phase === 'ready' && needsRotation()));
+    panel.inert = !rotate.hidden;
+    if (!rotate.hidden) byId('cancel-rotate').focus();
+    else if (phase === 'ready') canvas.focus();
+  }
+  byId('cancel-rotate').onclick = () => {
+    pending = '';
+    if (phase === 'ready') send('leave');
+    else { render(); action.focus(); }
+  };
+  const recheck = () => { if (pending || phase === 'ready') render(); };
+  window.addEventListener('resize', recheck);
+  screen.orientation?.addEventListener?.('change', recheck);
   let socket, ready = false, phase = 'offline', ending = false, last = 0;
   let player = crypto.randomUUID(), result = '';
   try {
@@ -12,13 +44,14 @@
   // Prevent Unity from consuming keystrokes while the form is open.
   for (const key of ['keydown','keyup','keypress']) {
     window.addEventListener(key, e => {
-      if (!panel.hidden) e.stopImmediatePropagation();
+      if (!panel.hidden || !rotate.hidden) e.stopImmediatePropagation();
     }, true);
   }
   function send(type, fields = {}) {
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type,...fields}));
   }
   function render() {
+    checkRotation();
     const waiting = phase === 'wait';
     panel.hidden = ending || phase === 'ready' || phase === 'run';
     action.disabled = !ready || phase === 'joining' || phase === 'offline';
@@ -29,6 +62,7 @@
   }
   function lost() {
     if (phase === 'lost') return;
+    pending = '';
     phase = 'lost';
     ending = false;
     note.textContent = 'Mất kết nối hoặc hết thời gian chờ. Hãy tải lại để vào phòng.';
@@ -36,7 +70,7 @@
     socket.close();
   }
   window.rushRoom = {
-    playing: () => (phase === 'ready' || phase === 'run') && !ending,
+    playing: () => rotate.hidden && (phase === 'ready' || phase === 'run') && !ending,
     loaded() { ready = true; render(); },
     event(kind, score) {
       if (kind === 1) send('start');
@@ -62,9 +96,9 @@
       return nick.focus();
     }
     try { localStorage.rushNick = name; } catch {}
-    phase = 'joining';
+    nick.blur();
+    pending = name;
     render();
-    send('join',{name,id:player});
   };
   socket = new WebSocket(location.hostname === '127.0.0.1'
     ? 'ws://127.0.0.1:8796/room'
@@ -81,7 +115,7 @@
       note.textContent = 'Bạn đang giữ lượt ở tab khác.';
       return render();
     }
-    const previous = phase;
+
     phase = data.phase;
     byId('count').textContent = data.count + '/20 đang chơi · ' + data.waiting + ' chờ';
     note.textContent = data.position ? 'Bạn đang chờ ở vị trí ' + data.position + '. Đến lượt sẽ tự vào.' :
@@ -94,7 +128,6 @@
       return row;
     }));
     render();
-    if (phase === 'ready' && previous !== phase) canvas.focus();
   };
   setInterval(()=>{
     if (socket.readyState !== WebSocket.OPEN) return;
