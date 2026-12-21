@@ -6,7 +6,7 @@
     <title>Greenwich Rush | Phòng chơi</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <style>
       body { background: #101c32 }
       #unity-container.unity-desktop {
@@ -18,7 +18,7 @@
       @media (max-width: 550px) { #unity-build-title { display: none } }
       @media (max-width: 260px) { #unity-webgl-logo { display: none } }
     </style>
-    <link rel="stylesheet" href="room.css?v=mobile17">
+    <link rel="stylesheet" href="room.css?v=mobile18">
   </head>
   <body>
     <div id="unity-container" class="unity-desktop">
@@ -30,7 +30,7 @@
             <form id="entry">
               <div id="last"></div>
               <label for="nick">Tên hiển thị</label>
-              <input id="nick" maxlength="16" placeholder="Nhập tên của bạn" autocomplete="nickname">
+              <input id="nick" maxlength="16" placeholder="Nhập tên của bạn" autocomplete="nickname" enterkeyhint="go" autocorrect="off" spellcheck="false">
               <button id="enter" disabled>Đang tải game…</button>
               <p id="notice" role="status"></p>
             </form>
@@ -65,7 +65,7 @@
         <div id="unity-build-title">Greenwich Rush</div>
       </div>
     </div>
-    <script src="room.js?v=mobile17"></script>
+    <script src="room.js?v=mobile18"></script>
     <script>
 
       var container = document.querySelector("#unity-container");
@@ -112,12 +112,17 @@
         showBanner: unityShowBanner,
       };
 
+      if (document.documentElement.classList.contains('phone')) {
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      }
       loadingBar.style.display = "block";
 
       var script = document.createElement("script");
       script.src = loaderUrl;
+      script.onerror = () => window.rushRoom.failed();
       script.onload = () => {
         createUnityInstance(canvas, config, (progress) => {
+          window.rushRoom.progress(progress);
           progressBarFull.style.width = 100 * progress + "%";
               }).then((unityInstance) => {
                 loadingBar.style.display = "none";
@@ -126,7 +131,8 @@
                   container.requestFullscreen?.();
                 };
               }).catch((message) => {
-                alert(message);
+                console.error(message);
+                window.rushRoom.failed();
               });
             };
 

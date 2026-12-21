@@ -7,7 +7,7 @@
   const mobile = navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)
     || (navigator.maxTouchPoints > 0 && Math.min(screen.width,screen.height) <= 600);
   document.documentElement.classList.toggle('phone', Boolean(mobile));
-  let pending = '';
+  let pending = '', loading = 'Đang tải game…';
   function needsRotation() {
     // A software keyboard can make a portrait viewport wider than it is tall.
     if (mobile && screen.orientation?.type) return screen.orientation.type.startsWith('portrait') || portrait.matches;
@@ -54,23 +54,28 @@
     checkRotation();
     const waiting = phase === 'wait';
     panel.hidden = ending || phase === 'ready' || phase === 'run';
-    action.disabled = !ready || phase === 'joining' || phase === 'offline';
+    action.disabled = phase !== 'lost' && (!ready || phase === 'joining' || phase === 'offline');
     action.textContent = phase === 'lost' ? 'Tải lại' : waiting ? 'Rời hàng đợi' :
-      !ready ? 'Đang tải game…' : result ? 'Chơi lại' : 'Vào chơi';
+      !ready ? loading : phase === 'offline' ? 'Đang kết nối…' : phase === 'joining' ? 'Đang vào phòng…' : result ? 'Chơi lại' : 'Vào chơi';
     nick.disabled = waiting || phase === 'joining' || phase === 'lost';
     byId('last').textContent = result;
   }
-  function lost() {
+  function lost(message) {
     if (phase === 'lost') return;
     pending = '';
     phase = 'lost';
     ending = false;
-    note.textContent = 'Mất kết nối hoặc hết thời gian chờ. Hãy tải lại để vào phòng.';
+    note.textContent = typeof message === 'string' ? message : 'Mất kết nối hoặc hết thời gian chờ. Hãy tải lại để vào phòng.';
     render();
     socket.close();
   }
   window.rushRoom = {
     playing: () => rotate.hidden && (phase === 'ready' || phase === 'run') && !ending,
+    progress(n) {
+      loading = n >= .99 ? 'Đang khởi động…' : 'Đang tải game · ' + Math.floor(n*100) + '%';
+      if (!ready && phase !== 'lost') action.textContent = loading;
+    },
+    failed() { lost('Chưa tải được game. Kiểm tra mạng rồi thử lại.'); },
     loaded() { ready = true; render(); },
     event(kind, score) {
       if (kind === 1) send('start');
@@ -134,6 +139,7 @@
     if (Date.now()-last > 50000) return lost();
     send('ping');
   },15000);
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   window.addEventListener('pagehide',()=>socket.close());
   render();
 })();

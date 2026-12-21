@@ -61,3 +61,29 @@
   #ranks li { padding:1px 0 }
   #columns { grid-template-columns:1fr 1fr; gap:4% }
 }
+
+#entry button, #cancel-rotate, #board a { min-height:44px; touch-action:manipulation }
+#board a { display:flex; align-items:center }
+#rotate, .phone #lobby { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior:contain }
+.phone #unity-container.unity-desktop:has(#lobby:not([hidden])) { position:static; transform:none }
+.phone #lobby { position:fixed; inset:0 }
+.phone #unity-footer { display:none }
+.phone #unity-canvas { -webkit-touch-callout:none; user-select:none; -webkit-user-select:none }
+@media (orientation:landscape) {
+  .phone #unity-container.unity-desktop {
+    width:min(calc(100vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right))),calc((100dvh - 2 * max(env(safe-area-inset-top),env(safe-area-inset-bottom))) * 1.6));
+  }
+}
+@media (max-width:580px) and (orientation:portrait) {
+  #lobby { font-size:15px }
+  #room-card { width:88%; padding:24px 0 }
+  #lobby h1 { font-size:clamp(24px,8vw,34px) }
+  #ranks li { padding:3px 0 }
+  #entry input, #entry button { min-height:48px }
+}
+@media(max-height:380px) and (orientation:landscape) {
+  #lobby { font-size:13px }
+  #room-card { max-width:690px }
+  #entry input,#entry button { margin:3px 0; padding:7px }
+  #notice { margin-top:6px }
+}
