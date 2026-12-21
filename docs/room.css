@@ -48,11 +48,7 @@
 #cancel-rotate { padding:10px 18px; font:inherit; background:#ffcd66; color:#10284a; border:2px solid #fff6d9; box-shadow:0 4px #b55b39 }
 #unity-container.unity-desktop:has(#rotate:not([hidden])) { position:static; transform:none }
 #nick { font-size:16px }
-@media (orientation:landscape) {
-  .phone #unity-container.unity-desktop { width:min(100vw,160vh); width:min(100vw,160dvh) }
-  .phone #unity-footer { display:none }
-  .phone #lobby { bottom:0 }
-}
+
 @media(max-height:500px) and (orientation:landscape) {
   #room-card { padding:8px 0 }
   #lobby h1 { font-size:22px }
@@ -67,13 +63,16 @@
 #rotate, .phone #lobby { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior:contain }
 .phone #unity-container.unity-desktop:has(#lobby:not([hidden])) { position:static; transform:none }
 .phone #lobby { position:fixed; inset:0 }
+.phone #unity-container.unity-desktop {
+  position:fixed; inset:0; transform:none; width:100%; height:100vh; height:100dvh;
+}
+.phone #unity-canvas { width:100%; height:100%; aspect-ratio:auto }
+.phone body { overflow:hidden; overscroll-behavior:none }
+.phone #unity-container.unity-desktop:has(#lobby:not([hidden])),
+.phone #unity-container.unity-desktop:has(#rotate:not([hidden])) { position:fixed }
 .phone #unity-footer { display:none }
 .phone #unity-canvas { -webkit-touch-callout:none; user-select:none; -webkit-user-select:none }
-@media (orientation:landscape) {
-  .phone #unity-container.unity-desktop {
-    width:min(calc(100vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right))),calc((100dvh - 2 * max(env(safe-area-inset-top),env(safe-area-inset-bottom))) * 1.6));
-  }
-}
+
 @media (max-width:580px) and (orientation:portrait) {
   #lobby { font-size:15px }
   #room-card { width:88%; padding:24px 0 }

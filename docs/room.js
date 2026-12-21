@@ -6,7 +6,12 @@
   const portrait = matchMedia('(orientation: portrait)');
   const mobile = navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)
     || (navigator.maxTouchPoints > 0 && Math.min(screen.width,screen.height) <= 600);
-  document.documentElement.classList.toggle('phone', Boolean(mobile));
+  function fitPhone() {
+    const compact = Math.min(innerWidth,innerHeight) <= 540 && Math.max(innerWidth,innerHeight) <= 1024;
+    document.documentElement.classList.toggle('phone', Boolean(mobile || compact));
+  }
+  fitPhone();
+  window.addEventListener('resize', fitPhone);
   let pending = '', loading = 'Đang tải game…';
   function needsRotation() {
     // A software keyboard can make a portrait viewport wider than it is tall.
@@ -102,6 +107,9 @@
     }
     try { localStorage.rushNick = name; } catch {}
     nick.blur();
+    if (mobile && document.fullscreenEnabled && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(() => {});
+    }
     pending = name;
     render();
   };
